@@ -42,7 +42,7 @@ function readLocalAccountState(): LocalPlayerState {
         return loadPlayerState();
       }
     } catch {
-      // Fallback to default state if corrupted
+      // लोकल डेटा खराब होने पर डिफ़ॉल्ट पर जाएं
     }
   }
   const fresh: LocalPlayerState = {
@@ -135,7 +135,9 @@ export async function pushStateToSupabase(
 ): Promise<boolean> {
   const supabase = getSupabaseClient();
   if (!supabase) {
-    console.warn("Supabase client not initialized. Check NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.");
+    console.warn(
+      "Supabase client not initialized. Check NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY."
+    );
     return false;
   }
 
