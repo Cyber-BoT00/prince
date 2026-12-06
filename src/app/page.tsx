@@ -1,68 +1,210 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { ArrowRight, Calendar, Gift, Layers, Lock, Trophy } from "lucide-react";
+import { TopHud } from "@/components/TopHud";
+import { WeekDayStrip } from "@/components/WeekDayStrip";
+import { LoginGate } from "@/components/LoginGate";
+import { isPlayerLoggedIn, syncAccountProgress } from "@/lib/auth";
+import {
+  LocalPlayerState,
+  REWARD_TIERS,
+  SUBJECTS,
+  getSubjectDailyAnswered,
+  getTierCompletionPct,
+  isTierUnlocked,
+  loadPlayerState,
+} from "@/lib/gameRules";
+
+const HINDI_DAYS = [
+  "रविवार",
+  "सोमवार",
+  "मंगलवार",
+  "बुधवार",
+  "गुरुवार",
+  "शुक्रवार",
+  "शनिवार",
+];
+
+export default function HomePage() {
+  const [ready, setReady] = useState(false);
+  const [loggedIn, setLoggedIn] = useState(false);
+  const [state, setState] = useState<LocalPlayerState | null>(null);
+  const [now, setNow] = useState<Date>(() => new Date());
+
+  useEffect(() => {
+    const authed = isPlayerLoggedIn();
+    setLoggedIn(authed);
+    if (authed) {
+      const loaded = loadPlayerState();
+      setState(loaded);
+      syncAccountProgress(loaded);
+    }
+    setReady(true);
+
+    const timer = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  if (!ready) return null;
+
+  if (!loggedIn || !state) {
+    return (
+      <LoginGate
+        onSuccess={(loggedState) => {
+          setState(loggedState);
+          setLoggedIn(true);
+        }}
+      />
+    );
+  }
+
+  const dayLabel = HINDI_DAYS[now.getDay()];
+  const dateLabel = now.toLocaleDateString("hi-IN", {
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+  });
+
+  const nextTier =
+    REWARD_TIERS.find((t) => state.totalCoins < t.coins) ||
+    REWARD_TIERS[REWARD_TIERS.length - 1];
+  const progressPct = Math.min(
+    100,
+    Math.round((state.totalCoins / nextTier.coins) * 100)
+  );
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+    <div className="eye-safe-bg min-h-screen text-slate-900">
+      <TopHud state={state} />
+
+      <main className="mx-auto max-w-6xl space-y-7 px-4 py-6">
+        <section className="eye-safe-card p-6 sm:p-7">
+          <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-200/80 px-3.5 py-1 text-xs font-black text-amber-950">
+                  <Trophy className="h-4 w-4 text-amber-700" />
+                  <span>सही +5 • गलत -1 • रोज़ 60 सिक्के</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-100 px-3.5 py-1 text-xs font-black text-indigo-950">
+                  <Calendar className="h-3.5 w-3.5 text-indigo-700" />
+                  <span>
+                    {dayLabel}, {dateLabel}
+                  </span>
+                </span>
+              </div>
+
+              <h1 className="text-2xl sm:text-3xl font-black text-indigo-950">
+                स्वागत है, {state.studentName}!
+              </h1>
+              <p className="text-sm font-bold text-slate-600">
+                हर विषय में रोज़ <strong>5 सवाल</strong> खेलो और रविवार सुबह 7
+                AM से रात 10 PM के बीच गिफ्ट कार्ड लो।
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-3">
+              <Link
+                href="/subjects"
+                className="btn-3d-rich btn-indigo-3d inline-flex items-center gap-2 px-5 py-3 text-sm font-black"
+              >
+                <Layers className="h-4 w-4 text-cyan-200" />
+                <span>अभी खेलें</span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+              <Link
+                href="/rewards"
+                className="btn-3d-rich btn-gold-3d inline-flex items-center gap-2 px-5 py-3 text-sm font-black"
+              >
+                <Gift className="h-4 w-4 text-amber-950" />
+                <span>इनाम देखें</span>
+              </Link>
+            </div>
+          </div>
+
+          <div className="mt-6 rounded-2xl bg-[#e6eef7] p-4 border border-indigo-200/70">
+            <div className="mb-2 flex items-center justify-between text-xs sm:text-sm font-black text-indigo-950">
+              <span>
+                अगला इनाम: {nextTier.rewardLabel} ({nextTier.coins} सिक्के)
+              </span>
+              <span>
+                {state.totalCoins} / {nextTier.coins} ({progressPct}%)
+              </span>
+            </div>
+            <div className="h-5 w-full overflow-hidden rounded-full bg-[#cbd5e1] p-0.5">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-emerald-500 via-teal-500 to-indigo-600 transition-all duration-300"
+                style={{ width: `${progressPct}%` }}
+              />
+            </div>
+            <div className="mt-3 flex flex-wrap justify-between gap-2 text-xs font-extrabold text-slate-700">
+              <span>
+                आज खेले गए विषय: {state.subjectsPlayedToday.length}/
+                {state.minSubjectsPerDay}
+              </span>
+              <span>
+                आज के सिक्के: {state.coinsEarnedToday}/{state.dailyCoinCap}
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <WeekDayStrip />
+
+        <section className="space-y-4">
+          <h2 className="text-xl font-black text-indigo-950">
+            अपने विषय चुनें
+          </h2>
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {SUBJECTS.map((sub) => {
+              const todayQs = getSubjectDailyAnswered(state, sub.slug);
+              const unlockedCount = ([1, 2, 3, 4] as const).filter((t) =>
+                isTierUnlocked(state, sub.slug, t)
+              ).length;
+              const t1Pct = getTierCompletionPct(state, sub.slug, 1);
+
+              return (
+                <Link
+                  key={sub.slug}
+                  href={`/subjects/${sub.slug}`}
+                  className="eye-safe-card block p-5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className={`rounded-xl bg-gradient-to-r ${sub.accent} px-3 py-1 text-xs font-black text-white`}
+                    >
+                      {sub.badgeText}
+                    </span>
+                    <span className="rounded-xl bg-amber-200/80 px-3 py-1 text-xs font-black text-amber-950">
+                      आज: {todayQs}/{state.dailyQuestionsPerSubject}
+                    </span>
+                  </div>
+
+                  <h3 className="mt-3.5 text-xl font-black text-indigo-950">
+                    {sub.title}
+                  </h3>
+                  <p className="mt-1 text-xs font-bold text-slate-600">
+                    {sub.bookName}
+                  </p>
+
+                  <div className="mt-4 flex items-center justify-between border-t border-slate-200 pt-3 text-xs font-black">
+                    <span className="text-indigo-700">
+                      {unlockedCount}/4 लेवल खुले हैं
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-emerald-800">
+                      {unlockedCount < 4 && (
+                        <Lock className="h-3.5 w-3.5 text-amber-700" />
+                      )}
+                      लेवल 1: {t1Pct}%
+                    </span>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
       </main>
     </div>
   );

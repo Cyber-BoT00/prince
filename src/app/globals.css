@@ -1,26 +1,156 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@keyframes metallicSweep {
+  0% {
+    transform: translateX(-140%) skewX(-22deg);
+  }
+  60%,
+  100% {
+    transform: translateX(240%) skewX(-22deg);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@keyframes sundayPulse {
+  0%,
+  100% {
+    box-shadow:
+      0 9px 0 rgba(217, 119, 6, 0.45),
+      0 0 24px rgba(251, 191, 36, 0.45);
+  }
+  50% {
+    box-shadow:
+      0 9px 0 rgba(5, 150, 105, 0.45),
+      0 0 34px rgba(16, 185, 129, 0.55);
+  }
+}
+
+@layer utilities {
+  /* आँखों को आराम देने वाला सॉफ्ट-टिंटेड बैकग्राउंड (तेज सफ़ेद नहीं) */
+  .eye-safe-bg {
+    background:
+      radial-gradient(circle at 12% 10%, rgba(79, 70, 229, 0.14), transparent 38%),
+      radial-gradient(circle at 88% 14%, rgba(217, 119, 6, 0.14), transparent 40%),
+      radial-gradient(circle at 50% 95%, rgba(13, 148, 136, 0.14), transparent 45%),
+      linear-gradient(180deg, #dde6f0 0%, #e4e0f2 52%, #ece5d5 100%);
+  }
+
+  /* सॉफ्ट कार्ड — तेज सफ़ेद की जगह नरम क्रीम-स्लेट टोन */
+  .eye-safe-card {
+    background: linear-gradient(165deg, #eef2f7 0%, #e6ecf4 100%);
+    border-radius: 26px;
+    border: 2px solid rgba(203, 213, 225, 0.85);
+    box-shadow:
+      0 9px 0 rgba(79, 70, 229, 0.2),
+      0 18px 32px -12px rgba(15, 23, 42, 0.18),
+      inset 0 1px 0 rgba(248, 250, 252, 0.75);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .eye-safe-card:hover {
+    transform: translateY(-3px);
+    box-shadow:
+      0 13px 0 rgba(79, 70, 229, 0.26),
+      0 24px 38px -12px rgba(15, 23, 42, 0.22),
+      inset 0 1px 0 rgba(248, 250, 252, 0.9);
+  }
+
+  /* रविवार को इनाम अनलॉक होने वाला चमकता कार्ड */
+  .sunday-excited-card {
+    background: linear-gradient(135deg, #fef3c7 0%, #d1fae5 55%, #e0e7ff 100%);
+    border-radius: 26px;
+    border: 2px solid #f59e0b;
+    animation: sundayPulse 2.2s ease-in-out infinite;
+  }
+
+  .btn-3d-rich {
+    border-radius: 18px;
+    transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+  }
+
+  .btn-3d-rich:hover:not(:disabled) {
+    transform: translateY(-2px);
+    filter: brightness(1.03);
+  }
+
+  .btn-3d-rich:active:not(:disabled) {
+    transform: translateY(3px);
+  }
+
+  .btn-indigo-3d {
+    background: linear-gradient(180deg, #4f46e5 0%, #3730a3 100%);
+    color: #f8fafc;
+    box-shadow: 0 5px 0 #1e1b4b, 0 10px 18px rgba(55, 48, 163, 0.28);
+  }
+
+  .btn-indigo-3d:active:not(:disabled) {
+    box-shadow: 0 2px 0 #1e1b4b, 0 4px 8px rgba(55, 48, 163, 0.2);
+  }
+
+  .btn-gold-3d {
+    background: linear-gradient(180deg, #facc15 0%, #eab308 100%);
+    color: #1e1b4b;
+    box-shadow: 0 5px 0 #a16207, 0 10px 18px rgba(202, 138, 4, 0.28);
+  }
+
+  .btn-gold-3d:active:not(:disabled) {
+    box-shadow: 0 2px 0 #a16207, 0 4px 8px rgba(202, 138, 4, 0.2);
+  }
+
+  .btn-emerald-3d {
+    background: linear-gradient(180deg, #10b981 0%, #047857 100%);
+    color: #f8fafc;
+    box-shadow: 0 5px 0 #064e3b, 0 10px 18px rgba(4, 120, 87, 0.28);
+  }
+
+  .btn-emerald-3d:active:not(:disabled) {
+    box-shadow: 0 2px 0 #064e3b, 0 4px 8px rgba(4, 120, 87, 0.2);
+  }
+
+  .btn-coral-3d {
+    background: linear-gradient(180deg, #f43f5e 0%, #be123c 100%);
+    color: #f8fafc;
+    box-shadow: 0 5px 0 #881337, 0 10px 18px rgba(190, 18, 60, 0.26);
+  }
+
+  .btn-coral-3d:active:not(:disabled) {
+    box-shadow: 0 2px 0 #881337, 0 4px 8px rgba(190, 18, 60, 0.18);
+  }
+
+  .giftcard-metallic {
+    position: relative;
+    overflow: hidden;
+    border-radius: 22px;
+    border: 2px solid rgba(255, 255, 255, 0.75);
+    background: linear-gradient(145deg, #e7edf4 0%, #dce4ee 60%, #d2dce8 100%);
+    box-shadow:
+      0 10px 0 rgba(100, 116, 139, 0.3),
+      0 20px 36px -12px rgba(15, 23, 42, 0.22),
+      inset 0 2px 0 rgba(255, 255, 255, 0.8);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .giftcard-metallic:hover {
+    transform: translateY(-3px) scale(1.01);
+    box-shadow:
+      0 13px 0 rgba(79, 70, 229, 0.28),
+      0 25px 42px -12px rgba(15, 23, 42, 0.26),
+      inset 0 2px 0 rgba(255, 255, 255, 0.9);
+  }
+
+  .giftcard-metallic::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: 48%;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.1) 25%,
+      rgba(255, 255, 255, 0.58) 50%,
+      rgba(255, 255, 255, 0.1) 75%,
+      transparent 100%
+    );
+    animation: metallicSweep 3.2s ease-in-out infinite;
+    pointer-events: none;
+  }
 }
