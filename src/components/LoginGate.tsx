@@ -25,7 +25,7 @@ export function LoginGate({ onSuccess }: LoginGateProps) {
   }
 
   return (
-    <div className="eye-safe-bg flex min-h-screen items-center justify-center px-4 py-8 text-slate-900">
+    <div className="eye-safe-bg flex min-h-screen items-center justify-center px-4 py-8 text-stone-900">
       <div className="eye-safe-card w-full max-w-md p-6 sm:p-7 space-y-5">
         <div className="flex items-center justify-between">
           <span className="btn-3d-rich btn-indigo-3d inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-black">
@@ -39,18 +39,18 @@ export function LoginGate({ onSuccess }: LoginGateProps) {
         </div>
 
         <div>
-          <h1 className="text-2xl font-black text-indigo-950">
+          <h1 className="text-2xl font-black text-stone-900">
             पासवर्ड डालकर लॉगिन करें
           </h1>
-          <p className="mt-1 text-sm font-bold text-slate-600">
+          <p className="mt-1 text-sm font-bold text-stone-600">
             आईडी पहले से सेट है। बस पासवर्ड डालें और अपनी प्रोग्रेस सेव रखें।
           </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="mb-1 flex items-center gap-1.5 text-xs font-black text-indigo-950">
-              <User className="h-3.5 w-3.5 text-indigo-700" />
+            <label className="mb-1 flex items-center gap-1.5 text-xs font-black text-stone-900">
+              <User className="h-3.5 w-3.5 text-teal-700" />
               <span>लॉगिन आईडी (लॉक)</span>
             </label>
             <input
@@ -59,13 +59,13 @@ export function LoginGate({ onSuccess }: LoginGateProps) {
               readOnly
               disabled
               aria-readonly="true"
-              className="w-full cursor-not-allowed rounded-2xl border border-indigo-200 bg-[#dce5f0] px-4 py-2.5 text-sm font-black text-indigo-950 opacity-90"
+              className="w-full cursor-not-allowed rounded-2xl border border-stone-300 bg-[#dfd9cc] px-4 py-2.5 text-sm font-black text-stone-900 opacity-90"
             />
           </div>
 
           <div>
-            <label className="mb-1 flex items-center gap-1.5 text-xs font-black text-indigo-950">
-              <KeyRound className="h-3.5 w-3.5 text-indigo-700" />
+            <label className="mb-1 flex items-center gap-1.5 text-xs font-black text-stone-900">
+              <KeyRound className="h-3.5 w-3.5 text-teal-700" />
               <span>पासवर्ड</span>
             </label>
             <input
@@ -75,7 +75,7 @@ export function LoginGate({ onSuccess }: LoginGateProps) {
               placeholder="पासवर्ड लिखें"
               required
               autoFocus
-              className="w-full rounded-2xl border border-indigo-200 bg-[#e6eef7] px-4 py-2.5 text-sm font-bold text-indigo-950 focus:border-indigo-500 focus:outline-none"
+              className="w-full rounded-2xl border border-stone-300 bg-[#e6e2d6] px-4 py-2.5 text-sm font-bold text-stone-900 focus:border-teal-600 focus:outline-none"
             />
           </div>
 

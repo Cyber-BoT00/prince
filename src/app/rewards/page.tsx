@@ -5,6 +5,8 @@ import { Calendar, CheckCircle2, Clock } from "lucide-react";
 import { TopHud } from "@/components/TopHud";
 import { WeekDayStrip } from "@/components/WeekDayStrip";
 import { PlayStoreGiftCard } from "@/components/PlayStoreGiftCard";
+import { LoginGate } from "@/components/LoginGate";
+import { isPlayerLoggedIn, syncAccountProgress } from "@/lib/auth";
 import {
   LocalPlayerState,
   REWARD_TIERS,
@@ -13,18 +15,35 @@ import {
   hasRedeemedThisWeek,
   isSundayRedeemWindowOpen,
   loadPlayerState,
-  savePlayerState,
 } from "@/lib/gameRules";
 
 export default function RewardsPage() {
+  const [ready, setReady] = useState(false);
+  const [loggedIn, setLoggedIn] = useState(false);
   const [state, setState] = useState<LocalPlayerState | null>(null);
   const [message, setMessage] = useState("");
 
   useEffect(() => {
-    setState(loadPlayerState());
+    const authed = isPlayerLoggedIn();
+    setLoggedIn(authed);
+    if (authed) {
+      setState(loadPlayerState());
+    }
+    setReady(true);
   }, []);
 
-  if (!state) return null;
+  if (!ready) return null;
+
+  if (!loggedIn || !state) {
+    return (
+      <LoginGate
+        onSuccess={(loggedState) => {
+          setState(loggedState);
+          setLoggedIn(true);
+        }}
+      />
+    );
+  }
 
   const isWindowOpen = isSundayRedeemWindowOpen(new Date());
   const alreadyRedeemedWeek = hasRedeemedThisWeek(state);
@@ -74,21 +93,21 @@ export default function RewardsPage() {
     };
 
     setState(updated);
-    savePlayerState(updated);
+    syncAccountProgress(updated);
     setMessage(
       `${tier.rewardLabel} (${tier.coins} सिक्के) का अनुरोध भेज दिया गया है!`
     );
   }
 
   return (
-    <div className="eye-safe-bg min-h-screen text-slate-900">
+    <div className="eye-safe-bg min-h-screen text-stone-900">
       <TopHud state={state} />
 
       <main className="mx-auto max-w-5xl space-y-6 px-4 py-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-black text-indigo-950">इनाम बॉक्स</h1>
-            <p className="text-sm font-bold text-slate-600">
+            <h1 className="text-2xl font-black text-stone-900">इनाम बॉक्स</h1>
+            <p className="text-sm font-bold text-stone-600">
               तुम्हारे सिक्के: <strong>{state.totalCoins}</strong> • नियम:{" "}
               <strong>रविवार 7 AM – 10 PM, हफ्ते में 1 बार</strong>
             </p>
@@ -98,7 +117,7 @@ export default function RewardsPage() {
             className={`btn-3d-rich inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-black ${
               isWindowOpen && !alreadyRedeemedWeek
                 ? "btn-emerald-3d"
-                : "bg-amber-200/90 text-amber-950 shadow-[0_5px_0_#d97706]"
+                : "bg-amber-200/90 text-amber-950"
             }`}
           >
             <Calendar className="h-4 w-4" />
@@ -115,7 +134,7 @@ export default function RewardsPage() {
         <WeekDayStrip />
 
         {message && (
-          <div className="eye-safe-card bg-[#f3ead6] p-4 text-sm font-black text-indigo-950">
+          <div className="eye-safe-card bg-[#f3ead6] p-4 text-sm font-black text-stone-900">
             {message}
           </div>
         )}
@@ -154,18 +173,18 @@ export default function RewardsPage() {
 
         {state.redemptions.length > 0 && (
           <section className="eye-safe-card p-5 space-y-3">
-            <h2 className="text-lg font-black text-indigo-950">
+            <h2 className="text-lg font-black text-stone-900">
               तुम्हारे इनाम अनुरोध
             </h2>
             <div className="space-y-2.5">
               {state.redemptions.map((item) => (
                 <div
                   key={item.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#e3ebf4] px-4 py-3 text-xs sm:text-sm font-black text-indigo-950"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#e3dfd3] px-4 py-3 text-xs sm:text-sm font-black text-stone-900"
                 >
                   <div>
                     <span>{item.tierLabel} गिफ्ट कार्ड</span>
-                    <span className="ml-2 text-slate-600">
+                    <span className="ml-2 text-stone-600">
                       ({item.coinsSpent} सिक्के • {item.date})
                     </span>
                   </div>

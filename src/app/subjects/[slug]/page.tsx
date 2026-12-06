@@ -177,7 +177,7 @@ function SubjectArenaContent() {
   }
 
   return (
-    <div className="eye-safe-bg min-h-screen text-slate-900">
+    <div className="eye-safe-bg min-h-screen text-stone-900">
       <TopHud state={state} />
 
       <main className="mx-auto max-w-4xl space-y-5 px-4 py-6">
@@ -188,7 +188,7 @@ function SubjectArenaContent() {
             >
               {subjectMeta.bookName}
             </span>
-            <h1 className="mt-2 text-2xl font-black text-indigo-950">
+            <h1 className="mt-2 text-2xl font-black text-stone-900">
               {subjectMeta.title}
             </h1>
           </div>
@@ -218,15 +218,15 @@ function SubjectArenaContent() {
                 className={`btn-3d-rich p-3 text-left ${
                   selected
                     ? "btn-indigo-3d"
-                    : "bg-[#f6f8fb] text-indigo-950 shadow-[0_5px_0_#cbd5e1]"
+                    : "bg-[#f3f1ea] text-stone-900 border border-stone-300"
                 }`}
               >
                 <div className="flex items-center justify-between text-xs font-black">
                   <span>{TIER_INFO[t].name}</span>
                   {open ? (
-                    <Unlock className="h-4 w-4 text-emerald-400" />
+                    <Unlock className="h-4 w-4 text-emerald-300" />
                   ) : (
-                    <Lock className="h-4 w-4 text-slate-400" />
+                    <Lock className="h-4 w-4 text-stone-400" />
                   )}
                 </div>
                 <div className="mt-1 text-[11px] font-bold opacity-85">
@@ -241,7 +241,7 @@ function SubjectArenaContent() {
         </div>
 
         {!unlocked ? (
-          <div className="eye-safe-card bg-[#f5ebd6] p-6 text-center space-y-2">
+          <div className="eye-safe-card bg-[#f3ead6] p-6 text-center space-y-2">
             <Lock className="mx-auto h-8 w-8 text-amber-700" />
             <h2 className="text-xl font-black text-amber-950">
               लेवल {activeTier} अभी बंद है
@@ -274,7 +274,7 @@ function SubjectArenaContent() {
         ) : (
           currentQ && (
             <div className="eye-safe-card p-6 space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-black text-indigo-800">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-black text-teal-800">
                 <span>
                   लेवल {activeTier} ({tierPct}% पूरा) • {currentQ.chapter}
                 </span>
@@ -283,7 +283,7 @@ function SubjectArenaContent() {
                 </span>
               </div>
 
-              <h2 className="text-lg sm:text-xl font-black leading-snug text-indigo-950">
+              <h2 className="text-lg sm:text-xl font-black leading-snug text-stone-900">
                 {currentQ.question}
               </h2>
 
@@ -292,7 +292,7 @@ function SubjectArenaContent() {
                   const picked = selectedIdx === idx;
                   const rightChoice = currentQ.correctIndex === idx;
                   let style =
-                    "bg-[#e8eff7] text-indigo-950 shadow-[0_5px_0_#cbd5e1] hover:bg-[#dce6f2]";
+                    "bg-[#e6e2d6] text-stone-900 border border-stone-300/80 hover:bg-[#dcd7cb]";
 
                   if (selectedIdx !== null) {
                     if (rightChoice) {
@@ -300,8 +300,7 @@ function SubjectArenaContent() {
                     } else if (picked) {
                       style = "btn-coral-3d";
                     } else {
-                      style =
-                        "bg-[#e2e8f0] text-slate-400 shadow-[0_4px_0_#cbd5e1]";
+                      style = "bg-[#dfd9cc] text-stone-400";
                     }
                   }
 
@@ -331,10 +330,10 @@ function SubjectArenaContent() {
 
               {selectedIdx !== null && (
                 <div className="space-y-4 rounded-2xl bg-[#f3ead6] p-4 border border-amber-300/70">
-                  <p className="text-base font-black text-indigo-950">
+                  <p className="text-base font-black text-stone-900">
                     {statusNote}
                   </p>
-                  <p className="text-sm font-bold text-slate-700">
+                  <p className="text-sm font-bold text-stone-700">
                     <strong>समझो:</strong> {currentQ.explanation}
                   </p>
 
@@ -373,7 +372,7 @@ export default function SubjectDetailPage() {
   return (
     <Suspense
       fallback={
-        <div className="eye-safe-bg flex min-h-screen items-center justify-center text-base font-black text-indigo-950">
+        <div className="eye-safe-bg flex min-h-screen items-center justify-center text-base font-black text-stone-900">
           सवाल लोड हो रहे हैं...
         </div>
       }

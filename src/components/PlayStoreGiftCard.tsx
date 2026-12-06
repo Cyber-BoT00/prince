@@ -61,21 +61,21 @@ export function PlayStoreGiftCard({
   onClaim,
 }: PlayStoreGiftCardProps) {
   return (
-    <div className="giftcard-metallic flex flex-col justify-between p-5 text-slate-900">
+    <div className="giftcard-metallic flex flex-col justify-between p-5 text-stone-900">
       <div
-        className="pointer-events-none absolute -top-10 -left-10 h-28 w-44 rounded-full bg-gradient-to-r from-sky-500 to-emerald-400 opacity-85"
+        className="pointer-events-none absolute -top-10 -left-10 h-28 w-44 rounded-full bg-gradient-to-r from-teal-500 to-emerald-400 opacity-75"
         aria-hidden="true"
       />
       <div
-        className="pointer-events-none absolute -bottom-12 -right-10 h-28 w-48 rounded-full bg-gradient-to-r from-amber-400 via-orange-500 to-blue-600 opacity-85"
+        className="pointer-events-none absolute -bottom-12 -right-10 h-28 w-48 rounded-full bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 opacity-75"
         aria-hidden="true"
       />
 
       <div className="relative z-10 flex items-center justify-between gap-2">
-        <span className="rounded-xl bg-slate-900 px-3 py-1 text-[11px] font-black tracking-wider text-white shadow">
+        <span className="rounded-xl bg-stone-900 px-3 py-1 text-[11px] font-black tracking-wider text-stone-50">
           REDEEM CODE
         </span>
-        <span className="rounded-xl bg-amber-300 px-3 py-1 text-xs font-black text-slate-950 shadow">
+        <span className="rounded-xl bg-amber-300 px-3 py-1 text-xs font-black text-stone-950">
           {coins} सिक्के
         </span>
       </div>
@@ -84,32 +84,32 @@ export function PlayStoreGiftCard({
         <div className="flex items-center gap-2.5">
           <PlayStoreLogo className="h-9 w-9 shrink-0" />
           <div className="text-left leading-none">
-            <div className="text-lg font-extrabold tracking-tight text-slate-800">
+            <div className="text-lg font-extrabold tracking-tight text-stone-800">
               Google Play
             </div>
-            <div className="mt-0.5 text-[10px] font-black tracking-[0.22em] text-slate-600">
+            <div className="mt-0.5 text-[10px] font-black tracking-[0.22em] text-stone-600">
               GIFT CARD
             </div>
           </div>
         </div>
 
-        <div className="mt-3 rounded-2xl border border-slate-200 bg-white/95 px-4 py-1.5 shadow-sm">
-          <span className="mr-2 text-[10px] font-black uppercase tracking-wider text-slate-500">
+        <div className="mt-3 rounded-2xl border border-stone-300 bg-[#f6f3eb] px-4 py-1.5">
+          <span className="mr-2 text-[10px] font-black uppercase tracking-wider text-stone-500">
             AMOUNT
           </span>
-          <span className="text-2xl font-black text-indigo-950">
+          <span className="text-2xl font-black text-stone-900">
             {rewardLabel}
           </span>
         </div>
 
-        <div className="mt-2 text-[11px] font-bold text-slate-700">
-          लगभग {minDaysAtCap} दिन • सिर्फ़ रविवार (हफ्ते में 1 बार)
+        <div className="mt-2 text-[11px] font-bold text-stone-700">
+          लगभग {minDaysAtCap} दिन • रविवार 7 AM–10 PM (हफ्ते में 1 बार)
         </div>
       </div>
 
       <div className="relative z-10 flex items-center gap-2.5">
         <div
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-900 shadow"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-stone-900"
           title="Android"
         >
           <AndroidMiniIcon className="h-6 w-6" />
@@ -121,7 +121,7 @@ export function PlayStoreGiftCard({
           className={`btn-3d-rich flex-1 py-2.5 text-xs sm:text-sm font-black ${
             canClaim
               ? "btn-emerald-3d"
-              : "bg-slate-200 text-slate-600 shadow-[0_4px_0_#cbd5e1]"
+              : "bg-[#dcd7cb] text-stone-600 border border-stone-300"
           }`}
         >
           {buttonLabel}

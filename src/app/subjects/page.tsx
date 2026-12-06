@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Play } from "lucide-react";
 import { TopHud } from "@/components/TopHud";
+import { LoginGate } from "@/components/LoginGate";
+import { isPlayerLoggedIn } from "@/lib/auth";
 import {
   LocalPlayerState,
   SUBJECTS,
@@ -14,21 +16,39 @@ import {
 } from "@/lib/gameRules";
 
 export default function SubjectsPage() {
+  const [ready, setReady] = useState(false);
+  const [loggedIn, setLoggedIn] = useState(false);
   const [state, setState] = useState<LocalPlayerState | null>(null);
 
   useEffect(() => {
-    setState(loadPlayerState());
+    const authed = isPlayerLoggedIn();
+    setLoggedIn(authed);
+    if (authed) {
+      setState(loadPlayerState());
+    }
+    setReady(true);
   }, []);
 
-  if (!state) return null;
+  if (!ready) return null;
+
+  if (!loggedIn || !state) {
+    return (
+      <LoginGate
+        onSuccess={(loggedState) => {
+          setState(loggedState);
+          setLoggedIn(true);
+        }}
+      />
+    );
+  }
 
   return (
-    <div className="eye-safe-bg min-h-screen text-slate-900">
+    <div className="eye-safe-bg min-h-screen text-stone-900">
       <TopHud state={state} />
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-6">
         <div>
-          <h1 className="text-2xl font-black text-indigo-950">सभी 6 विषय</h1>
-          <p className="text-sm font-bold text-slate-600">
+          <h1 className="text-2xl font-black text-stone-900">सभी 6 विषय</h1>
+          <p className="text-sm font-bold text-stone-600">
             हर विषय में 4 लेवल हैं। रोज़ हर विषय के 5 सवाल खेल सकते हैं।
           </p>
         </div>
@@ -48,15 +68,15 @@ export default function SubjectsPage() {
                     >
                       {sub.badgeText}
                     </span>
-                    <span className="rounded-xl bg-sky-200/80 px-2.5 py-1 text-xs font-black text-sky-950">
+                    <span className="rounded-xl bg-teal-200/80 px-2.5 py-1 text-xs font-black text-teal-950">
                       आज: {todayCount}/{state.dailyQuestionsPerSubject}
                     </span>
                   </div>
 
-                  <h2 className="mt-3.5 text-xl font-black text-indigo-950">
+                  <h2 className="mt-3.5 text-xl font-black text-stone-900">
                     {sub.title}
                   </h2>
-                  <p className="mt-1 text-xs font-bold text-slate-600">
+                  <p className="mt-1 text-xs font-bold text-stone-600">
                     {sub.bookName}
                   </p>
 
@@ -69,8 +89,8 @@ export default function SubjectsPage() {
                           key={t}
                           className={`rounded-xl p-2 ${
                             open
-                              ? "bg-[#dce7f5] text-indigo-950"
-                              : "bg-[#e2e8f0] text-slate-400"
+                              ? "bg-[#dcd7cb] text-stone-900"
+                              : "bg-[#e5e1d6] text-stone-400"
                           }`}
                         >
                           <div>लेवल {t}</div>

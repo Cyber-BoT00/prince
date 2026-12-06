@@ -78,7 +78,7 @@ export default function HomePage() {
   );
 
   return (
-    <div className="eye-safe-bg min-h-screen text-slate-900">
+    <div className="eye-safe-bg min-h-screen text-stone-900">
       <TopHud state={state} />
 
       <main className="mx-auto max-w-6xl space-y-7 px-4 py-6">
@@ -90,18 +90,18 @@ export default function HomePage() {
                   <Trophy className="h-4 w-4 text-amber-700" />
                   <span>सही +5 • गलत -1 • रोज़ 60 सिक्के</span>
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-100 px-3.5 py-1 text-xs font-black text-indigo-950">
-                  <Calendar className="h-3.5 w-3.5 text-indigo-700" />
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-200/80 px-3.5 py-1 text-xs font-black text-teal-950">
+                  <Calendar className="h-3.5 w-3.5 text-teal-800" />
                   <span>
                     {dayLabel}, {dateLabel}
                   </span>
                 </span>
               </div>
 
-              <h1 className="text-2xl sm:text-3xl font-black text-indigo-950">
+              <h1 className="text-2xl sm:text-3xl font-black text-stone-900">
                 स्वागत है, {state.studentName}!
               </h1>
-              <p className="text-sm font-bold text-slate-600">
+              <p className="text-sm font-bold text-stone-600">
                 हर विषय में रोज़ <strong>5 सवाल</strong> खेलो और रविवार सुबह 7
                 AM से रात 10 PM के बीच गिफ्ट कार्ड लो।
               </p>
@@ -112,7 +112,7 @@ export default function HomePage() {
                 href="/subjects"
                 className="btn-3d-rich btn-indigo-3d inline-flex items-center gap-2 px-5 py-3 text-sm font-black"
               >
-                <Layers className="h-4 w-4 text-cyan-200" />
+                <Layers className="h-4 w-4 text-amber-300" />
                 <span>अभी खेलें</span>
                 <ArrowRight className="h-4 w-4" />
               </Link>
@@ -120,14 +120,14 @@ export default function HomePage() {
                 href="/rewards"
                 className="btn-3d-rich btn-gold-3d inline-flex items-center gap-2 px-5 py-3 text-sm font-black"
               >
-                <Gift className="h-4 w-4 text-amber-950" />
+                <Gift className="h-4 w-4 text-stone-950" />
                 <span>इनाम देखें</span>
               </Link>
             </div>
           </div>
 
-          <div className="mt-6 rounded-2xl bg-[#e6eef7] p-4 border border-indigo-200/70">
-            <div className="mb-2 flex items-center justify-between text-xs sm:text-sm font-black text-indigo-950">
+          <div className="mt-6 rounded-2xl bg-[#e3dfd3] p-4 border border-stone-300/80">
+            <div className="mb-2 flex items-center justify-between text-xs sm:text-sm font-black text-stone-900">
               <span>
                 अगला इनाम: {nextTier.rewardLabel} ({nextTier.coins} सिक्के)
               </span>
@@ -135,13 +135,13 @@ export default function HomePage() {
                 {state.totalCoins} / {nextTier.coins} ({progressPct}%)
               </span>
             </div>
-            <div className="h-5 w-full overflow-hidden rounded-full bg-[#cbd5e1] p-0.5">
+            <div className="h-5 w-full overflow-hidden rounded-full bg-[#ccc6b8] p-0.5">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-emerald-500 via-teal-500 to-indigo-600 transition-all duration-300"
+                className="h-full rounded-full bg-gradient-to-r from-emerald-600 via-teal-600 to-amber-500 transition-all duration-300"
                 style={{ width: `${progressPct}%` }}
               />
             </div>
-            <div className="mt-3 flex flex-wrap justify-between gap-2 text-xs font-extrabold text-slate-700">
+            <div className="mt-3 flex flex-wrap justify-between gap-2 text-xs font-extrabold text-stone-700">
               <span>
                 आज खेले गए विषय: {state.subjectsPlayedToday.length}/
                 {state.minSubjectsPerDay}
@@ -156,7 +156,7 @@ export default function HomePage() {
         <WeekDayStrip />
 
         <section className="space-y-4">
-          <h2 className="text-xl font-black text-indigo-950">
+          <h2 className="text-xl font-black text-stone-900">
             अपने विषय चुनें
           </h2>
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -184,15 +184,15 @@ export default function HomePage() {
                     </span>
                   </div>
 
-                  <h3 className="mt-3.5 text-xl font-black text-indigo-950">
+                  <h3 className="mt-3.5 text-xl font-black text-stone-900">
                     {sub.title}
                   </h3>
-                  <p className="mt-1 text-xs font-bold text-slate-600">
+                  <p className="mt-1 text-xs font-bold text-stone-600">
                     {sub.bookName}
                   </p>
 
-                  <div className="mt-4 flex items-center justify-between border-t border-slate-200 pt-3 text-xs font-black">
-                    <span className="text-indigo-700">
+                  <div className="mt-4 flex items-center justify-between border-t border-stone-300/70 pt-3 text-xs font-black">
+                    <span className="text-teal-800">
                       {unlockedCount}/4 लेवल खुले हैं
                     </span>
                     <span className="inline-flex items-center gap-1 text-emerald-800">

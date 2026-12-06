@@ -13,128 +13,103 @@
 @keyframes sundayPulse {
   0%,
   100% {
-    box-shadow:
-      0 9px 0 rgba(217, 119, 6, 0.45),
-      0 0 24px rgba(251, 191, 36, 0.45);
+    box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.35), 0 12px 24px -8px rgba(180, 83, 9, 0.22);
   }
   50% {
-    box-shadow:
-      0 9px 0 rgba(5, 150, 105, 0.45),
-      0 0 34px rgba(16, 185, 129, 0.55);
+    box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.45), 0 14px 28px -8px rgba(13, 148, 136, 0.25);
   }
 }
 
 @layer utilities {
-  /* आँखों को आराम देने वाला सॉफ्ट-टिंटेड बैकग्राउंड (तेज सफ़ेद नहीं) */
+  /* आँखों को आराम देने वाला वॉर्म सैंड-मिंट बैकग्राउंड (तेज सफ़ेद व नीले के बिना) */
   .eye-safe-bg {
     background:
-      radial-gradient(circle at 12% 10%, rgba(79, 70, 229, 0.14), transparent 38%),
+      radial-gradient(circle at 12% 10%, rgba(13, 148, 136, 0.14), transparent 38%),
       radial-gradient(circle at 88% 14%, rgba(217, 119, 6, 0.14), transparent 40%),
-      radial-gradient(circle at 50% 95%, rgba(13, 148, 136, 0.14), transparent 45%),
-      linear-gradient(180deg, #dde6f0 0%, #e4e0f2 52%, #ece5d5 100%);
+      radial-gradient(circle at 50% 95%, rgba(124, 58, 237, 0.11), transparent 45%),
+      linear-gradient(180deg, #e7efe9 0%, #efece3 54%, #ece4d6 100%);
   }
 
-  /* सॉफ्ट कार्ड — तेज सफ़ेद की जगह नरम क्रीम-स्लेट टोन */
+  /* स्मूद कार्ड — बिना भारी 3D बॉटम शैडो के */
   .eye-safe-card {
-    background: linear-gradient(165deg, #eef2f7 0%, #e6ecf4 100%);
-    border-radius: 26px;
-    border: 2px solid rgba(203, 213, 225, 0.85);
-    box-shadow:
-      0 9px 0 rgba(79, 70, 229, 0.2),
-      0 18px 32px -12px rgba(15, 23, 42, 0.18),
-      inset 0 1px 0 rgba(248, 250, 252, 0.75);
-    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    background: linear-gradient(165deg, #f3f1ea 0%, #eae6dc 100%);
+    border-radius: 24px;
+    border: 1.5px solid rgba(120, 113, 108, 0.25);
+    box-shadow: 0 8px 24px -6px rgba(41, 37, 36, 0.12);
+    transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
   }
 
   .eye-safe-card:hover {
-    transform: translateY(-3px);
-    box-shadow:
-      0 13px 0 rgba(79, 70, 229, 0.26),
-      0 24px 38px -12px rgba(15, 23, 42, 0.22),
-      inset 0 1px 0 rgba(248, 250, 252, 0.9);
+    transform: translateY(-2px);
+    border-color: rgba(13, 148, 136, 0.45);
+    box-shadow: 0 12px 28px -6px rgba(41, 37, 36, 0.16);
   }
 
-  /* रविवार को इनाम अनलॉक होने वाला चमकता कार्ड */
+  /* रविवार को इनाम अनलॉक होने वाला स्मूद कार्ड */
   .sunday-excited-card {
-    background: linear-gradient(135deg, #fef3c7 0%, #d1fae5 55%, #e0e7ff 100%);
-    border-radius: 26px;
-    border: 2px solid #f59e0b;
-    animation: sundayPulse 2.2s ease-in-out infinite;
+    background: linear-gradient(135deg, #fef3c7 0%, #d1fae5 58%, #fae8ff 100%);
+    border-radius: 24px;
+    border: 1.5px solid rgba(217, 119, 6, 0.55);
+    animation: sundayPulse 2.4s ease-in-out infinite;
   }
 
+  /* स्मूद बटन — 3D शैडो के बिना */
   .btn-3d-rich {
-    border-radius: 18px;
-    transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+    border-radius: 16px;
+    transition: transform 0.12s ease, filter 0.15s ease, background-color 0.15s ease;
   }
 
   .btn-3d-rich:hover:not(:disabled) {
-    transform: translateY(-2px);
+    transform: translateY(-1px);
     filter: brightness(1.03);
   }
 
   .btn-3d-rich:active:not(:disabled) {
-    transform: translateY(3px);
+    transform: scale(0.98);
   }
 
+  /* टील-एमरल्ड प्राइमरी बटन (नीले की जगह) */
   .btn-indigo-3d {
-    background: linear-gradient(180deg, #4f46e5 0%, #3730a3 100%);
+    background: linear-gradient(180deg, #0d9488 0%, #0f766e 100%);
     color: #f8fafc;
-    box-shadow: 0 5px 0 #1e1b4b, 0 10px 18px rgba(55, 48, 163, 0.28);
+    box-shadow: 0 4px 12px -2px rgba(15, 118, 110, 0.28);
   }
 
-  .btn-indigo-3d:active:not(:disabled) {
-    box-shadow: 0 2px 0 #1e1b4b, 0 4px 8px rgba(55, 48, 163, 0.2);
-  }
-
+  /* गोल्ड-एम्बर सिक्का बटन */
   .btn-gold-3d {
-    background: linear-gradient(180deg, #facc15 0%, #eab308 100%);
-    color: #1e1b4b;
-    box-shadow: 0 5px 0 #a16207, 0 10px 18px rgba(202, 138, 4, 0.28);
+    background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+    color: #1c1917;
+    box-shadow: 0 4px 12px -2px rgba(217, 119, 6, 0.28);
   }
 
-  .btn-gold-3d:active:not(:disabled) {
-    box-shadow: 0 2px 0 #a16207, 0 4px 8px rgba(202, 138, 4, 0.2);
-  }
-
+  /* एमरल्ड टुडे बटन */
   .btn-emerald-3d {
     background: linear-gradient(180deg, #10b981 0%, #047857 100%);
     color: #f8fafc;
-    box-shadow: 0 5px 0 #064e3b, 0 10px 18px rgba(4, 120, 87, 0.28);
+    box-shadow: 0 4px 12px -2px rgba(4, 120, 87, 0.26);
   }
 
-  .btn-emerald-3d:active:not(:disabled) {
-    box-shadow: 0 2px 0 #064e3b, 0 4px 8px rgba(4, 120, 87, 0.2);
-  }
-
+  /* प्लम-रोज़ बाहर/अलर्ट बटन */
   .btn-coral-3d {
-    background: linear-gradient(180deg, #f43f5e 0%, #be123c 100%);
+    background: linear-gradient(180deg, #e11d48 0%, #9f1239 100%);
     color: #f8fafc;
-    box-shadow: 0 5px 0 #881337, 0 10px 18px rgba(190, 18, 60, 0.26);
+    box-shadow: 0 4px 12px -2px rgba(159, 18, 57, 0.25);
   }
 
-  .btn-coral-3d:active:not(:disabled) {
-    box-shadow: 0 2px 0 #881337, 0 4px 8px rgba(190, 18, 60, 0.18);
-  }
-
+  /* सॉफ्ट-मैट गिफ्ट कार्ड + मैटेलिक शिमर */
   .giftcard-metallic {
     position: relative;
     overflow: hidden;
     border-radius: 22px;
-    border: 2px solid rgba(255, 255, 255, 0.75);
-    background: linear-gradient(145deg, #e7edf4 0%, #dce4ee 60%, #d2dce8 100%);
-    box-shadow:
-      0 10px 0 rgba(100, 116, 139, 0.3),
-      0 20px 36px -12px rgba(15, 23, 42, 0.22),
-      inset 0 2px 0 rgba(255, 255, 255, 0.8);
+    border: 1.5px solid rgba(120, 113, 108, 0.28);
+    background: linear-gradient(145deg, #f3efe6 0%, #e7e1d5 60%, #dfd7c8 100%);
+    box-shadow: 0 10px 26px -8px rgba(41, 37, 36, 0.16);
     transition: transform 0.15s ease, box-shadow 0.15s ease;
   }
 
   .giftcard-metallic:hover {
-    transform: translateY(-3px) scale(1.01);
-    box-shadow:
-      0 13px 0 rgba(79, 70, 229, 0.28),
-      0 25px 42px -12px rgba(15, 23, 42, 0.26),
-      inset 0 2px 0 rgba(255, 255, 255, 0.9);
+    transform: translateY(-2px);
+    box-shadow: 0 14px 32px -8px rgba(15, 118, 110, 0.22);
   }
 
   .giftcard-metallic::after {
@@ -146,7 +121,7 @@
       90deg,
       transparent 0%,
       rgba(255, 255, 255, 0.1) 25%,
-      rgba(255, 255, 255, 0.58) 50%,
+      rgba(255, 255, 255, 0.62) 50%,
       rgba(255, 255, 255, 0.1) 75%,
       transparent 100%
     );
