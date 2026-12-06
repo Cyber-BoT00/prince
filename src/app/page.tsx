@@ -6,7 +6,7 @@ import { ArrowRight, Calendar, Gift, Layers, Lock, Trophy } from "lucide-react";
 import { TopHud } from "@/components/TopHud";
 import { WeekDayStrip } from "@/components/WeekDayStrip";
 import { LoginGate } from "@/components/LoginGate";
-import { isPlayerLoggedIn, syncAccountProgress } from "@/lib/auth";
+import { isPlayerLoggedIn, loginPlayerAsync } from "@/lib/auth";
 import {
   LocalPlayerState,
   REWARD_TIERS,
@@ -34,18 +34,35 @@ export default function HomePage() {
   const [now, setNow] = useState<Date | null>(null);
 
   useEffect(() => {
-    const authed = isPlayerLoggedIn();
-    setLoggedIn(authed);
-    if (authed) {
-      const loaded = loadPlayerState();
-      setState(loaded);
-      syncAccountProgress(loaded);
+    let active = true;
+
+    async function init() {
+      const authed = isPlayerLoggedIn();
+      if (!active) return;
+      setLoggedIn(authed);
+
+      if (authed) {
+        const localFirst = loadPlayerState();
+        setState(localFirst);
+        const synced = await loginPlayerAsync();
+        if (active) {
+          setState(synced);
+        }
+      }
+
+      if (active) {
+        setNow(new Date());
+        setReady(true);
+      }
     }
-    setNow(new Date());
-    setReady(true);
+
+    void init();
 
     const timer = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(timer);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
   }, []);
 
   if (!ready) return null;
@@ -53,9 +70,11 @@ export default function HomePage() {
   if (!loggedIn || !state) {
     return (
       <LoginGate
-        onSuccess={(loggedState) => {
+        onSuccess={async (loggedState) => {
           setState(loggedState);
           setLoggedIn(true);
+          const synced = await loginPlayerAsync();
+          setState(synced);
         }}
       />
     );

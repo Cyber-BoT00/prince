@@ -1,12 +1,25 @@
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
 
-let cachedClient: SupabaseClient | null = null;
+let client: SupabaseClient | null = null;
 
 export function getSupabaseClient(): SupabaseClient | null {
-  if (cachedClient) return cachedClient;
+  if (typeof window === "undefined") return null;
+
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !anonKey) return null;
-  cachedClient = createClient(url, anonKey);
-  return cachedClient;
+
+  if (!url || !anonKey) {
+    return null;
+  }
+
+  if (!client) {
+    client = createClient(url, anonKey, {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+      },
+    });
+  }
+
+  return client;
 }
