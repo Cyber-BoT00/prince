@@ -31,7 +31,7 @@ export default function HomePage() {
   const [ready, setReady] = useState(false);
   const [loggedIn, setLoggedIn] = useState(false);
   const [state, setState] = useState<LocalPlayerState | null>(null);
-  const [now, setNow] = useState<Date>(() => new Date());
+  const [now, setNow] = useState<Date | null>(null);
 
   useEffect(() => {
     const authed = isPlayerLoggedIn();
@@ -41,6 +41,7 @@ export default function HomePage() {
       setState(loaded);
       syncAccountProgress(loaded);
     }
+    setNow(new Date());
     setReady(true);
 
     const timer = setInterval(() => setNow(new Date()), 1000);
@@ -60,8 +61,9 @@ export default function HomePage() {
     );
   }
 
-  const dayLabel = HINDI_DAYS[now.getDay()];
-  const dateLabel = now.toLocaleDateString("hi-IN", {
+  const safeNow = now ?? new Date(2026, 11, 7);
+  const dayLabel = HINDI_DAYS[safeNow.getDay()];
+  const dateLabel = safeNow.toLocaleDateString("hi-IN", {
     day: "2-digit",
     month: "long",
     year: "numeric",
