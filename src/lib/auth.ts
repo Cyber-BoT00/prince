@@ -42,7 +42,7 @@ function readLocalAccountState(): LocalPlayerState {
         return loadPlayerState();
       }
     } catch {
-      // लोकल डेटा खराब होने पर डिफ़ॉल्ट पर जाएं
+      // Fallback to default state
     }
   }
   const fresh: LocalPlayerState = {
@@ -103,13 +103,9 @@ export async function loginPlayerAsync(): Promise<LocalPlayerState> {
       if (typeof cloudObj.totalCoins === "number") {
         stateToUse = mergeStates(localState, cloudObj);
         savePlayerState(stateToUse);
-        await pushStateToSupabase(stateToUse);
-      } else {
-        await pushStateToSupabase(stateToUse);
       }
-    } else {
-      await pushStateToSupabase(stateToUse);
     }
+    await pushStateToSupabase(stateToUse);
   }
 
   if (typeof window !== "undefined") {
@@ -141,19 +137,82 @@ export async function pushStateToSupabase(
     return false;
   }
 
-  const { error } = await supabase.from("player_progress").upsert(
+  const nowIso = new Date().toISOString();
+  const cleanState: LocalPlayerState = {
+    ...state,
+    studentName: FIXED_LOGIN_ID,
+  };
+
+  const totalQuestionsToday = Object.values(cleanState.dailyBySubject || {}).reduce(
+    (sum, log) => sum + (log?.questionsAnswered || 0),
+    0
+  );
+
+  const { error: progressErr } = await supabase.from("player_progress").upsert(
     {
       login_id: FIXED_LOGIN_ID,
-      state_json: { ...state, studentName: FIXED_LOGIN_ID },
-      updated_at: new Date().toISOString(),
+      password_hint: "Prince",
+      state_json: cleanState,
+      updated_at: nowIso,
     },
     { onConflict: "login_id" }
   );
 
-  if (error) {
-    console.error("Supabase upsert error:", error.message);
+  if (progressErr) {
+    console.error("player_progress upsert error:", progressErr.message);
     return false;
   }
+
+  const { error: profileErr } = await supabase.from("student_profiles").upsert(
+    {
+      login_id: FIXED_LOGIN_ID,
+      student_name: FIXED_LOGIN_ID,
+      total_coins: cleanState.totalCoins,
+      updated_at: nowIso,
+    },
+    { onConflict: "login_id" }
+  );
+
+  if (profileErr) {
+    console.error("student_profiles upsert error:", profileErr.message);
+  }
+
+  const { error: dailyErr } = await supabase.from("daily_progress").upsert(
+    {
+      login_id: FIXED_LOGIN_ID,
+      play_date: cleanState.todayDate,
+      coins_earned_today: cleanState.coinsEarnedToday,
+      subjects_played: cleanState.subjectsPlayedToday || [],
+      questions_answered: totalQuestionsToday,
+      updated_at: nowIso,
+    },
+    { onConflict: "login_id,play_date" }
+  );
+
+  if (dailyErr) {
+    console.error("daily_progress upsert error:", dailyErr.message);
+  }
+
+  if (Array.isArray(cleanState.redemptions) && cleanState.redemptions.length > 0) {
+    const rows = cleanState.redemptions.map((r) => ({
+      id: r.id,
+      login_id: FIXED_LOGIN_ID,
+      tier_label: r.tierLabel,
+      coins_spent: r.coinsSpent,
+      reward_value: r.rewardValue,
+      status: r.status,
+      week_key: r.weekKey ?? null,
+    }));
+
+    const { error: redeemErr } = await supabase
+      .from("redemption_requests")
+      .upsert(rows, { onConflict: "id" });
+
+    if (redeemErr) {
+      console.error("redemption_requests upsert error:", redeemErr.message);
+    }
+  }
+
   return true;
 }
 
