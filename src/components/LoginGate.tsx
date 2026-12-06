@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useState } from "react";
-import { Gamepad2, KeyRound, Lock, LogIn, User } from "lucide-react";
+import { KeyRound, Lock, LogIn, User } from "lucide-react";
 import { LocalPlayerState } from "@/lib/gameRules";
 import { FIXED_LOGIN_ID, loginPlayer, verifyLoginCredentials } from "@/lib/auth";
+import { HindiAksharMark } from "@/components/TopHud";
 
 interface LoginGateProps {
   onSuccess: (state: LocalPlayerState) => void;
@@ -26,13 +27,13 @@ export function LoginGate({ onSuccess }: LoginGateProps) {
 
   return (
     <div className="eye-safe-bg flex min-h-screen items-center justify-center px-4 py-8 text-stone-900">
-      <div className="eye-safe-card w-full max-w-md p-6 sm:p-7 space-y-5">
+      <div className="eye-safe-card w-full max-w-md p-6 space-y-5">
         <div className="flex items-center justify-between">
-          <span className="btn-3d-rich btn-indigo-3d inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-black">
-            <Gamepad2 className="h-4 w-4 text-amber-300" />
-            <span>कक्षा 6 जोन</span>
+          <span className="btn-3d-rich btn-indigo-3d inline-flex items-center gap-2 px-3 py-1.5 text-xs font-black">
+            <HindiAksharMark className="h-6 w-6 text-sm" />
+            <span>Redeem Code</span>
           </span>
-          <span className="inline-flex items-center gap-1 rounded-xl bg-amber-200/80 px-3 py-1 text-xs font-black text-amber-950">
+          <span className="inline-flex items-center gap-1 rounded-lg bg-amber-200 px-3 py-1 text-xs font-black text-amber-950">
             <Lock className="h-3.5 w-3.5" />
             <span>प्रोग्रेस लॉगिन</span>
           </span>
@@ -59,7 +60,7 @@ export function LoginGate({ onSuccess }: LoginGateProps) {
               readOnly
               disabled
               aria-readonly="true"
-              className="w-full cursor-not-allowed rounded-2xl border border-stone-300 bg-[#dfd9cc] px-4 py-2.5 text-sm font-black text-stone-900 opacity-90"
+              className="w-full cursor-not-allowed rounded-xl border border-stone-300 bg-[#e2ddd2] px-4 py-2.5 text-sm font-black text-stone-900"
             />
           </div>
 
@@ -75,12 +76,12 @@ export function LoginGate({ onSuccess }: LoginGateProps) {
               placeholder="पासवर्ड लिखें"
               required
               autoFocus
-              className="w-full rounded-2xl border border-stone-300 bg-[#e6e2d6] px-4 py-2.5 text-sm font-bold text-stone-900 focus:border-teal-600 focus:outline-none"
+              className="w-full rounded-xl border border-stone-300 bg-[#ebe7dc] px-4 py-2.5 text-sm font-bold text-stone-900 focus:border-teal-700 focus:outline-none"
             />
           </div>
 
           {errorMsg && (
-            <div className="rounded-2xl bg-rose-200/80 px-4 py-2.5 text-xs font-black text-rose-950">
+            <div className="rounded-xl bg-rose-200 px-4 py-2.5 text-xs font-black text-rose-950">
               {errorMsg}
             </div>
           )}

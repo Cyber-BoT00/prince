@@ -23,6 +23,7 @@ export interface McqItem {
   tier: TierNumber;
   level: "Basic" | "Moderate" | "Advanced";
   chapter: string;
+  passageId?: string;
   question: string;
   options: [string, string, string, string];
   correctIndex: number;
@@ -61,7 +62,6 @@ export interface LocalPlayerState {
   studentName: string;
   totalCoins: number;
   coinsEarnedToday: number;
-  // स्थायी रूप से लॉक नियम (बदल नहीं सकते)
   readonly dailyCoinCap: 60;
   readonly correctPoints: 5;
   readonly wrongPenalty: 1;
@@ -85,7 +85,7 @@ export const SUBJECTS: SubjectMeta[] = [
   {
     slug: "hindi",
     title: "हिन्दी",
-    bookName: "किसलय किताब और व्याकरण",
+    bookName: "किसलय भाग-1 और व्याकरण",
     medium: "Hindi",
     accent: "from-rose-500 to-orange-500",
     badgeText: "200 सवाल • 4 लेवल",
@@ -93,7 +93,7 @@ export const SUBJECTS: SubjectMeta[] = [
   {
     slug: "english",
     title: "अंग्रेजी (English)",
-    bookName: "Radiance किताब और ग्रामर",
+    bookName: "Radiance Part-1 और ग्रामर",
     medium: "English",
     accent: "from-sky-500 to-indigo-600",
     badgeText: "200 सवाल • 4 लेवल",
@@ -101,7 +101,7 @@ export const SUBJECTS: SubjectMeta[] = [
   {
     slug: "maths",
     title: "गणित (Maths)",
-    bookName: "कक्षा 6 गणित",
+    bookName: "कक्षा 6 गणित (SCERT)",
     medium: "Hindi",
     accent: "from-emerald-500 to-teal-600",
     badgeText: "200 सवाल • 4 लेवल",
@@ -109,7 +109,7 @@ export const SUBJECTS: SubjectMeta[] = [
   {
     slug: "science",
     title: "विज्ञान (Science)",
-    bookName: "कक्षा 6 विज्ञान",
+    bookName: "कक्षा 6 विज्ञान (SCERT)",
     medium: "Hindi",
     accent: "from-violet-600 to-fuchsia-600",
     badgeText: "200 सवाल • 4 लेवल",
@@ -125,7 +125,7 @@ export const SUBJECTS: SubjectMeta[] = [
   {
     slug: "sanskrit",
     title: "संस्कृत",
-    bookName: "अमृता किताब और व्याकरण",
+    bookName: "अमृता भाग-1 और व्याकरण",
     medium: "Sanskrit / Hindi",
     accent: "from-pink-600 to-rose-500",
     badgeText: "200 सवाल • 4 लेवल",
@@ -165,20 +165,18 @@ export function isSundayToday(now: Date = new Date()): boolean {
   return now.getDay() === 0;
 }
 
-// रविवार को सुबह 7:00 AM से रात 10:00 PM (22:00) तक इनाम रिडीम विंडो
 export function isSundayRedeemWindowOpen(now: Date = new Date()): boolean {
   if (now.getDay() !== 0) return false;
   const minutesSinceMidnight = now.getHours() * 60 + now.getMinutes();
-  const startMinutes = 7 * 60; // 07:00 AM
-  const endMinutes = 22 * 60; // 10:00 PM
+  const startMinutes = 7 * 60;
+  const endMinutes = 22 * 60;
   return (
     minutesSinceMidnight >= startMinutes && minutesSinceMidnight <= endMinutes
   );
 }
 
-// उस हफ्ते के रविवार की तारीख़ (सोमवार–रविवार हफ्ते के लिए)
 export function getCurrentWeekKey(now: Date = new Date()): string {
-  const day = now.getDay(); // 0 = रविवार, 1 = सोमवार ... 6 = शनिवार
+  const day = now.getDay();
   const diffToSunday = day === 0 ? 0 : 7 - day;
   const sunday = new Date(
     now.getFullYear(),
@@ -230,7 +228,7 @@ function emptyTierMap(): Record<
 export function getDefaultState(): LocalPlayerState {
   const today = getTodayKey();
   return {
-    studentName: "चैंपियन",
+    studentName: "Prince Pal",
     totalCoins: 0,
     coinsEarnedToday: 0,
     dailyCoinCap: 60,
@@ -335,7 +333,7 @@ export function loadPlayerState(): LocalPlayerState {
 
     return {
       ...defaults,
-      studentName: parsed.studentName || defaults.studentName,
+      studentName: "Prince Pal",
       totalCoins: Math.max(0, Number(parsed.totalCoins) || 0),
       coinsEarnedToday: isNewDay
         ? 0
@@ -371,6 +369,7 @@ export function savePlayerState(state: LocalPlayerState): void {
   if (typeof window === "undefined") return;
   const payload: LocalPlayerState = {
     ...state,
+    studentName: "Prince Pal",
     totalCoins: Math.max(0, Number(state.totalCoins) || 0),
     coinsEarnedToday: Math.min(
       60,

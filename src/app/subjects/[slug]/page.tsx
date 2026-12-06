@@ -4,14 +4,17 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import {
   AlertCircle,
+  BookOpen,
   CheckCircle2,
   Clock,
+  Coins,
   Lock,
   RotateCcw,
   Unlock,
 } from "lucide-react";
-import { TopHud } from "@/components/TopHud";
+import { CoinDeltaEvent, TopHud } from "@/components/TopHud";
 import { LoginGate } from "@/components/LoginGate";
+import { PassageIntroCard } from "@/components/PassageIntroCard";
 import { isPlayerLoggedIn, syncAccountProgress } from "@/lib/auth";
 import {
   LocalPlayerState,
@@ -25,6 +28,7 @@ import {
   isTierUnlocked,
   loadPlayerState,
 } from "@/lib/gameRules";
+import { getPassageForQuestion, getSubjectBlockIndex } from "@/lib/passages";
 import { QUESTIONS } from "@/data/questions";
 
 function SubjectArenaContent() {
@@ -37,9 +41,12 @@ function SubjectArenaContent() {
   const [state, setState] = useState<LocalPlayerState | null>(null);
   const [activeTier, setActiveTier] = useState<TierNumber>(1);
   const [qIndex, setQIndex] = useState(0);
+  const [showPassage, setShowPassage] = useState(true);
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
   const [cooldownLeft, setCooldownLeft] = useState(0);
   const [statusNote, setStatusNote] = useState("");
+  const [coinEvent, setCoinEvent] = useState<CoinDeltaEvent | null>(null);
+  const [rightAnimKey, setRightAnimKey] = useState(0);
 
   useEffect(() => {
     const authed = isPlayerLoggedIn();
@@ -50,9 +57,11 @@ function SubjectArenaContent() {
     setReady(true);
     setActiveTier(1);
     setQIndex(0);
+    setShowPassage(true);
     setSelectedIdx(null);
     setCooldownLeft(0);
     setStatusNote("");
+    setCoinEvent(null);
   }, [slug]);
 
   useEffect(() => {
@@ -86,21 +95,41 @@ function SubjectArenaContent() {
     state,
     subjectMeta.slug
   );
-  const dailySubjectLimitReached =
-    answeredTodayInSubject >= state.dailyQuestionsPerSubject;
   const dailyCoinCapReached = state.coinsEarnedToday >= state.dailyCoinCap;
-  const currentQ = tierPool[qIndex % tierPool.length];
+  const safePoolLength = Math.max(1, tierPool.length);
+  const currentPosInTier = qIndex % safePoolLength;
+  const currentQ = tierPool[currentPosInTier];
+  const isRightAnswer =
+    selectedIdx !== null && selectedIdx === currentQ?.correctIndex;
+
+  const blockIndex = getSubjectBlockIndex(
+    subjectMeta.slug,
+    activeTier,
+    currentPosInTier
+  );
+  const groupStart = (blockIndex - 1) * 5 + 1;
+  const groupEnd = blockIndex * 5;
+  const currentPassage = currentQ
+    ? getPassageForQuestion(
+        currentQ,
+        subjectMeta,
+        blockIndex,
+        groupStart,
+        groupEnd
+      )
+    : null;
 
   function handleAnswer(optionIdx: number) {
     if (!currentQ || selectedIdx !== null || !state) return;
-    if (!unlocked || dailySubjectLimitReached) return;
+    if (!unlocked) return;
 
     setSelectedIdx(optionIdx);
 
     const prevTierProg = state.tierProgress[subjectMeta.slug][activeTier];
-    const nextAttempted = prevTierProg.attemptedIds.includes(currentQ.id)
-      ? prevTierProg.attemptedIds
-      : [...prevTierProg.attemptedIds, currentQ.id];
+    const isFirstTimeAttempt = !prevTierProg.attemptedIds.includes(currentQ.id);
+    const nextAttempted = isFirstTimeAttempt
+      ? [...prevTierProg.attemptedIds, currentQ.id]
+      : prevTierProg.attemptedIds;
 
     const isCorrect = optionIdx === currentQ.correctIndex;
     const nextCorrect =
@@ -117,15 +146,26 @@ function SubjectArenaContent() {
 
     let nextTotalCoins = state.totalCoins;
     let nextEarnedToday = state.coinsEarnedToday;
+    let deltaApplied = 0;
 
-    if (isCorrect) {
+    if (!isFirstTimeAttempt) {
+      deltaApplied = 0;
+      setStatusNote(
+        isCorrect
+          ? "रीप्ले मोड: सही जवाब! (इस सवाल के सिक्के पहले ही मिल चुके हैं)"
+          : "रीप्ले मोड: गलत जवाब। (दोबारा खेलने पर सिक्के नहीं कटते)"
+      );
+    } else if (isCorrect) {
+      setRightAnimKey((k) => k + 1);
       if (dailyCoinCapReached) {
+        deltaApplied = 0;
         setStatusNote(
           `शाबाश! सही जवाब। (आज के ${state.dailyCoinCap} सिक्के पूरे हो चुके हैं)`
         );
       } else {
         const roomLeft = state.dailyCoinCap - state.coinsEarnedToday;
         const gained = Math.min(state.correctPoints, roomLeft);
+        deltaApplied = gained;
         nextTotalCoins += gained;
         nextEarnedToday += gained;
         setStatusNote(`शाबाश! सही जवाब: +${gained} सिक्के मिले!`);
@@ -133,6 +173,7 @@ function SubjectArenaContent() {
     } else {
       const flooredCoins = Math.max(0, state.totalCoins - state.wrongPenalty);
       const deducted = state.totalCoins - flooredCoins;
+      deltaApplied = -deducted;
       nextTotalCoins = flooredCoins;
       setCooldownLeft(state.cooldownSeconds);
       setStatusNote(
@@ -141,6 +182,12 @@ function SubjectArenaContent() {
           : `गलत जवाब। नीचे सही उत्तर समझो।`
       );
     }
+
+    setCoinEvent({
+      id: Date.now(),
+      delta: deltaApplied,
+      note: statusNote,
+    });
 
     const updated: LocalPlayerState = {
       ...state,
@@ -171,14 +218,20 @@ function SubjectArenaContent() {
 
   function handleNext() {
     if (cooldownLeft > 0) return;
+    const nextIndex = qIndex + 1;
+    const nextPos = nextIndex % safePoolLength;
     setSelectedIdx(null);
     setStatusNote("");
-    setQIndex((i) => (i + 1) % tierPool.length);
+    setQIndex(nextIndex);
+    // हर 5 सवालों के नए सेट की शुरुआत पर संदर्भ अनुच्छेद दिखाएँ
+    if (nextPos % 5 === 0) {
+      setShowPassage(true);
+    }
   }
 
   return (
     <div className="eye-safe-bg min-h-screen text-stone-900">
-      <TopHud state={state} />
+      <TopHud state={state} coinEvent={coinEvent} />
 
       <main className="mx-auto max-w-4xl space-y-5 px-4 py-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -193,9 +246,22 @@ function SubjectArenaContent() {
             </h1>
           </div>
 
-          <div className="btn-3d-rich btn-gold-3d px-4 py-2 text-xs sm:text-sm font-black">
-            आज के सवाल: {answeredTodayInSubject} /{" "}
-            {state.dailyQuestionsPerSubject}
+          <div className="flex flex-wrap items-center gap-2">
+            {currentPassage && (
+              <button
+                type="button"
+                onClick={() => setShowPassage((s) => !s)}
+                className="btn-3d-rich inline-flex items-center gap-1.5 bg-[#dcd7cb] px-3.5 py-2 text-xs font-black text-stone-900 border border-stone-300"
+              >
+                <BookOpen className="h-3.5 w-3.5 text-teal-700" />
+                <span>
+                  {showPassage ? "सवाल दिखाएँ" : "अनुच्छेद फिर देखें"}
+                </span>
+              </button>
+            )}
+            <div className="btn-3d-rich btn-gold-3d px-4 py-2 text-xs sm:text-sm font-black">
+              आज खेले: {answeredTodayInSubject} • रीप्ले चालू
+            </div>
           </div>
         </div>
 
@@ -211,6 +277,7 @@ function SubjectArenaContent() {
                 onClick={() => {
                   setActiveTier(t);
                   setQIndex(0);
+                  setShowPassage(true);
                   setSelectedIdx(null);
                   setCooldownLeft(0);
                   setStatusNote("");
@@ -260,26 +327,21 @@ function SubjectArenaContent() {
               हुए हैं)।
             </p>
           </div>
-        ) : dailySubjectLimitReached ? (
-          <div className="eye-safe-card bg-[#e2f2ea] p-6 text-center space-y-2">
-            <CheckCircle2 className="mx-auto h-8 w-8 text-emerald-700" />
-            <h2 className="text-xl font-black text-emerald-950">
-              आज के 5 सवाल पूरे हो गए!
-            </h2>
-            <p className="text-sm font-bold text-emerald-900">
-              आपने आज {subjectMeta.title} के सभी {state.dailyQuestionsPerSubject}{" "}
-              सवाल खेल लिए हैं। अब दूसरा विषय खेलें या कल फिर आएँ!
-            </p>
-          </div>
+        ) : showPassage && currentPassage ? (
+          <PassageIntroCard
+            passage={currentPassage}
+            onStartQuestions={() => setShowPassage(false)}
+          />
         ) : (
           currentQ && (
             <div className="eye-safe-card p-6 space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-black text-teal-800">
                 <span>
-                  लेवल {activeTier} ({tierPct}% पूरा) • {currentQ.chapter}
+                  लेवल {activeTier} ({tierPct}% पूरा) • {currentQ.chapter} •{" "}
+                  {(currentPosInTier % 5) + 1}/5
                 </span>
                 <span className="rounded-xl bg-amber-200/80 px-3 py-1 text-amber-950">
-                  सही +5 • गलत -1
+                  पहली बार: सही +5 • गलत -1 (रीप्ले में 0)
                 </span>
               </div>
 
@@ -330,6 +392,16 @@ function SubjectArenaContent() {
 
               {selectedIdx !== null && (
                 <div className="space-y-4 rounded-2xl bg-[#f3ead6] p-4 border border-amber-300/70">
+                  {isRightAnswer && (
+                    <div
+                      key={rightAnimKey}
+                      className="coin-3d-celebrate inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-amber-300 to-amber-500 px-4 py-2 text-xs font-black text-stone-950"
+                    >
+                      <Coins className="h-4 w-4 text-stone-950" />
+                      <span>3D राइट-आंसर बूस्ट!</span>
+                    </div>
+                  )}
+
                   <p className="text-base font-black text-stone-900">
                     {statusNote}
                   </p>

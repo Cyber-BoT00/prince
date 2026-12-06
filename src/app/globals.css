@@ -13,15 +13,59 @@
 @keyframes sundayPulse {
   0%,
   100% {
-    box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.35), 0 12px 24px -8px rgba(180, 83, 9, 0.22);
+    box-shadow:
+      0 0 0 2px rgba(217, 119, 6, 0.35),
+      0 12px 24px -8px rgba(180, 83, 9, 0.22);
   }
   50% {
-    box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.45), 0 14px 28px -8px rgba(13, 148, 136, 0.25);
+    box-shadow:
+      0 0 0 3px rgba(13, 148, 136, 0.45),
+      0 14px 28px -8px rgba(13, 148, 136, 0.25);
+  }
+}
+
+@keyframes coinSpin3d {
+  0% {
+    transform: perspective(700px) rotateY(0deg) scale(0.85);
+  }
+  50% {
+    transform: perspective(700px) rotateY(180deg) scale(1.15);
+  }
+  100% {
+    transform: perspective(700px) rotateY(360deg) scale(1);
+  }
+}
+
+@keyframes deltaToCoinsHud {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 36px) scale(0.75);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(-50%, 10px) scale(1.12);
+  }
+  80% {
+    opacity: 1;
+    transform: translate(-50%, -44px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -68px) scale(0.88);
+  }
+}
+
+@keyframes hudPulsePop {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.12);
   }
 }
 
 @layer utilities {
-  /* आँखों को आराम देने वाला वॉर्म सैंड-मिंट बैकग्राउंड (तेज सफ़ेद व नीले के बिना) */
   .eye-safe-bg {
     background:
       radial-gradient(circle at 12% 10%, rgba(13, 148, 136, 0.14), transparent 38%),
@@ -30,7 +74,6 @@
       linear-gradient(180deg, #e7efe9 0%, #efece3 54%, #ece4d6 100%);
   }
 
-  /* स्मूद कार्ड — बिना भारी 3D बॉटम शैडो के */
   .eye-safe-card {
     background: linear-gradient(165deg, #f3f1ea 0%, #eae6dc 100%);
     border-radius: 24px;
@@ -45,7 +88,6 @@
     box-shadow: 0 12px 28px -6px rgba(41, 37, 36, 0.16);
   }
 
-  /* रविवार को इनाम अनलॉक होने वाला स्मूद कार्ड */
   .sunday-excited-card {
     background: linear-gradient(135deg, #fef3c7 0%, #d1fae5 58%, #fae8ff 100%);
     border-radius: 24px;
@@ -53,7 +95,6 @@
     animation: sundayPulse 2.4s ease-in-out infinite;
   }
 
-  /* स्मूद बटन — 3D शैडो के बिना */
   .btn-3d-rich {
     border-radius: 16px;
     transition: transform 0.12s ease, filter 0.15s ease, background-color 0.15s ease;
@@ -68,35 +109,30 @@
     transform: scale(0.98);
   }
 
-  /* टील-एमरल्ड प्राइमरी बटन (नीले की जगह) */
   .btn-indigo-3d {
     background: linear-gradient(180deg, #0d9488 0%, #0f766e 100%);
     color: #f8fafc;
     box-shadow: 0 4px 12px -2px rgba(15, 118, 110, 0.28);
   }
 
-  /* गोल्ड-एम्बर सिक्का बटन */
   .btn-gold-3d {
     background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
     color: #1c1917;
     box-shadow: 0 4px 12px -2px rgba(217, 119, 6, 0.28);
   }
 
-  /* एमरल्ड टुडे बटन */
   .btn-emerald-3d {
     background: linear-gradient(180deg, #10b981 0%, #047857 100%);
     color: #f8fafc;
     box-shadow: 0 4px 12px -2px rgba(4, 120, 87, 0.26);
   }
 
-  /* प्लम-रोज़ बाहर/अलर्ट बटन */
   .btn-coral-3d {
     background: linear-gradient(180deg, #e11d48 0%, #9f1239 100%);
     color: #f8fafc;
     box-shadow: 0 4px 12px -2px rgba(159, 18, 57, 0.25);
   }
 
-  /* सॉफ्ट-मैट गिफ्ट कार्ड + मैटेलिक शिमर */
   .giftcard-metallic {
     position: relative;
     overflow: hidden;
@@ -127,5 +163,23 @@
     );
     animation: metallicSweep 3.2s ease-in-out infinite;
     pointer-events: none;
+  }
+
+  .coin-3d-celebrate {
+    transform-style: preserve-3d;
+    animation: coinSpin3d 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .coin-delta-fly {
+    position: fixed;
+    top: 76px;
+    left: 50%;
+    z-index: 60;
+    pointer-events: none;
+    animation: deltaToCoinsHud 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  .hud-coins-pop {
+    animation: hudPulsePop 0.55s ease;
   }
 }

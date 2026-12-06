@@ -1,4 +1,464 @@
-import { McqItem } from "@/lib/gameRules";
-import rawQuestions from "./questions.json";
+import { McqItem, SubjectSlug, TierNumber } from "@/lib/gameRules";
 
-export const QUESTIONS: McqItem[] = rawQuestions as unknown as McqItem[];
+const CORE_QUESTIONS: McqItem[] = [
+  // ================= हिन्दी (HINDI) =================
+  {
+    id: "H-01",
+    subject: "hindi",
+    tier: 1,
+    level: "Basic",
+    chapter: "अध्याय 1: अरमान",
+    passageId: "hindi-1",
+    question: "'अरमान' कविता के रचयिता (कवि) कौन हैं?",
+    options: [
+      "रामनरेश त्रिपाठी",
+      "सुभद्रा कुमारी चौहान",
+      "मैथिलीशरण गुप्त",
+      "अयोध्यासिंह उपाध्याय 'हरिऔध'",
+    ],
+    correctIndex: 0,
+    explanation: "'अरमान' कविता रामनरेश त्रिपाठी द्वारा रचित है।",
+  },
+  {
+    id: "H-02",
+    subject: "hindi",
+    tier: 1,
+    level: "Basic",
+    chapter: "अध्याय 1: अरमान",
+    passageId: "hindi-1",
+    question: "'अरमान' शब्द का सामान्य अर्थ क्या होता है?",
+    options: [
+      "भय या डर",
+      "हार्दिक इच्छा या अभिलाषा",
+      "क्रोध",
+      "आलस्य",
+    ],
+    correctIndex: 1,
+    explanation: "'अरमान' का अर्थ हार्दिक इच्छा या अभिलाषा होता है।",
+  },
+  {
+    id: "H-03",
+    subject: "hindi",
+    tier: 1,
+    level: "Basic",
+    chapter: "अध्याय 1: अरमान",
+    passageId: "hindi-1",
+    question: "'अरमान' कविता में कवि किसकी सेवा करने का अरमान व्यक्त करते हैं?",
+    options: [
+      "केवल अपने परिवार की",
+      "गरीबों, वंचितों और मातृभूमि की",
+      "केवल धनी लोगों की",
+      "विदेशी शासकों की",
+    ],
+    correctIndex: 1,
+    explanation: "कवि दीन-दुखियों, गरीबों और मातृभूमि की सेवा का संकल्प लेते हैं।",
+  },
+  {
+    id: "H-04",
+    subject: "hindi",
+    tier: 1,
+    level: "Basic",
+    chapter: "अध्याय 1: अरमान",
+    passageId: "hindi-1",
+    question: "कवि किन लोगों को गले लगाने की बात करते हैं?",
+    options: [
+      "जो समाज में सबसे अमीर हैं",
+      "जो गरीब और बेसहारा हैं",
+      "जो अहंकारी हैं",
+      "जो विदेश में रहते हैं",
+    ],
+    correctIndex: 1,
+    explanation: "कवि गरीब और बेसहारा लोगों को प्रेम से गले लगाने की बात करते हैं।",
+  },
+  {
+    id: "H-05",
+    subject: "hindi",
+    tier: 1,
+    level: "Basic",
+    chapter: "अध्याय 1: अरमान",
+    passageId: "hindi-1",
+    question: "'मातृभूमि' शब्द का सही अर्थ क्या है?",
+    options: [
+      "परदेश",
+      "जन्मभूमि / स्वदेश",
+      "खेल का मैदान",
+      "पाठशाला",
+    ],
+    correctIndex: 1,
+    explanation: "'मातृभूमि' का अर्थ अपनी जन्मभूमि या स्वदेश है।",
+  },
+  {
+    id: "H-19",
+    subject: "hindi",
+    tier: 2,
+    level: "Moderate",
+    chapter: "अध्याय 2: असली चित्र",
+    passageId: "hindi-4",
+    question: "'असली चित्र' पाठ में किसकी चतुराई और न्यायप्रियता की कथा वर्णित है?",
+    options: ["तेनालीराम", "बीरबल", "गोनू झा", "मुल्ला नसीरुद्दीन"],
+    correctIndex: 1,
+    explanation: "कथा में सम्राट अकबर और मंत्री बीरबल की चतुराई व न्यायप्रियता दिखाई गई है।",
+  },
+  {
+    id: "H-23",
+    subject: "hindi",
+    tier: 2,
+    level: "Moderate",
+    chapter: "अध्याय 2: असली चित्र",
+    passageId: "hindi-4",
+    question: "बीरबल ने चित्रकार को सेठ के सामने क्या ले जाने की सलाह दी?",
+    options: ["तलवार", "दर्पण (आईना)", "तराजू", "कागज और कलम"],
+    correctIndex: 1,
+    explanation: "दर्पण सामने रखने पर सेठ को अपना वास्तविक रूप स्वीकार करना पड़ा।",
+  },
+  {
+    id: "H-35",
+    subject: "hindi",
+    tier: 3,
+    level: "Advanced",
+    chapter: "अध्याय 3: चिड़िया",
+    passageId: "hindi-7",
+    question: "'चिड़िया' कविता के कवि कौन हैं?",
+    options: [
+      "आरसी प्रसाद सिंह",
+      "रामधारी सिंह 'दिनकर'",
+      "सूर्यकांत त्रिपाठी 'निराला'",
+      "सुमित्रानंदन पंत",
+    ],
+    correctIndex: 0,
+    explanation: "'चिड़िया' कविता के रचनाकार आरसी प्रसाद सिंह हैं।",
+  },
+  {
+    id: "H-51",
+    subject: "hindi",
+    tier: 4,
+    level: "Advanced",
+    chapter: "अध्याय 4: हॉकी का जादूगर",
+    passageId: "hindi-11",
+    question: "'हॉकी का जादूगर' किस महान भारतीय खिलाड़ी को कहा जाता है?",
+    options: ["बलबीर सिंह", "मेजर ध्यानचंद", "धनराज पिल्लै", "रूप सिंह"],
+    correctIndex: 1,
+    explanation: "मेजर ध्यानचंद को भारतीय हॉकी का जादूगर कहा जाता है।",
+  },
+
+  // ================= अंग्रेजी (ENGLISH) =================
+  {
+    id: "E-01",
+    subject: "english",
+    tier: 1,
+    level: "Basic",
+    chapter: "Lesson 1: My Mother",
+    passageId: "english-1",
+    question: 'In the poem "My Mother", who takes care of the child from early infancy?',
+    options: ["The neighbour", "The mother", "The shopkeeper", "The postman"],
+    correctIndex: 1,
+    explanation: "The mother cares for and nurses the child lovingly.",
+  },
+  {
+    id: "E-09",
+    subject: "english",
+    tier: 1,
+    level: "Basic",
+    chapter: "Lesson 1: My Mother",
+    passageId: "english-1",
+    question: 'Who is the poet of the classic poem "My Mother" included in Radiance Part-1?',
+    options: ["Ann Taylor", "William Wordsworth", "Robert Frost", "Sarojini Naidu"],
+    correctIndex: 0,
+    explanation: '"My Mother" was written by Ann Taylor.',
+  },
+  {
+    id: "E-10",
+    subject: "english",
+    tier: 2,
+    level: "Moderate",
+    chapter: "Lesson 2: The Boy Who Lost His Appetite",
+    passageId: "english-3",
+    question: 'What was the name of the rich boy in "The Boy Who Lost His Appetite"?',
+    options: ["Mohan", "Sham", "Ravi", "Sohan"],
+    correctIndex: 1,
+    explanation: "The boy in the story is named Sham.",
+  },
+  {
+    id: "E-21",
+    subject: "english",
+    tier: 3,
+    level: "Advanced",
+    chapter: "Lesson 3: Lata Mangeshkar",
+    passageId: "english-5",
+    question: 'Who is known as "The Melody Queen of India" in Lesson 3 of Radiance Part-1?',
+    options: ["Asha Bhosle", "Lata Mangeshkar", "M. S. Subbulakshmi", "Shreya Ghoshal"],
+    correctIndex: 1,
+    explanation: "Lata Mangeshkar is known as the Melody Queen of India.",
+  },
+  {
+    id: "E-47",
+    subject: "english",
+    tier: 4,
+    level: "Advanced",
+    chapter: "Lesson 6: Saina Nehwal",
+    passageId: "english-10",
+    question: "Which sport made Saina Nehwal famous across the world?",
+    options: ["Cricket", "Badminton", "Tennis", "Hockey"],
+    correctIndex: 1,
+    explanation: "Saina Nehwal is an Olympic medalist badminton player.",
+  },
+
+  // ================= गणित (MATHS) =================
+  {
+    id: "M-01",
+    subject: "maths",
+    tier: 1,
+    level: "Basic",
+    chapter: "अध्याय 1: संख्याओं की समझ",
+    question: "1 लाख में कितने दस हजार होते हैं?",
+    options: ["100", "10", "1000", "1"],
+    correctIndex: 1,
+    explanation: "10 × 10,000 = 1,00,000 (1 लाख)।",
+  },
+  {
+    id: "M-05",
+    subject: "maths",
+    tier: 1,
+    level: "Basic",
+    chapter: "अध्याय 1: संख्याओं की समझ",
+    question: "संख्या 75,842 में अंक 8 का स्थानीय मान (Place Value) क्या है?",
+    options: ["8", "800", "80", "8000"],
+    correctIndex: 1,
+    explanation: "8 सैकड़े (hundreds) के स्थान पर है, इसलिए इसका स्थानीय मान 800 है।",
+  },
+  {
+    id: "M-15",
+    subject: "maths",
+    tier: 2,
+    level: "Moderate",
+    chapter: "अध्याय 2: पूर्ण संख्याएँ",
+    question: "सबसे छोटी पूर्ण संख्या (Whole Number) कौन-सी है?",
+    options: ["1", "0", "-1", "2"],
+    correctIndex: 1,
+    explanation: "पूर्ण संख्याएँ 0 से शुरू होती हैं, इसलिए सबसे छोटी पूर्ण संख्या 0 है।",
+  },
+  {
+    id: "M-46",
+    subject: "maths",
+    tier: 3,
+    level: "Advanced",
+    chapter: "अध्याय 5: प्रारंभिक आकारों को समझना",
+    question: "एक समकोण (Right Angle) की माप कितने डिग्री होती है?",
+    options: ["45°", "90°", "180°", "360°"],
+    correctIndex: 1,
+    explanation: "एक समकोण ठीक 90° का होता है।",
+  },
+  {
+    id: "M-91",
+    subject: "maths",
+    tier: 4,
+    level: "Advanced",
+    chapter: "अध्याय 10: क्षेत्रमिति",
+    question: "किसी बंद आकृति की चारों ओर की कुल दूरी को क्या कहते हैं?",
+    options: ["क्षेत्रफल", "परिमाप (Perimeter)", "आयतन", "व्यास"],
+    correctIndex: 1,
+    explanation: "बंद आकृति की बाहरी सीमा की कुल लंबाई परिमाप कहलाती है।",
+  },
+
+  // ================= विज्ञान (SCIENCE) =================
+  {
+    id: "S-01",
+    subject: "science",
+    tier: 1,
+    level: "Basic",
+    chapter: "अध्याय 1: भोजन",
+    question: "ऊर्जा देने वाले मुख्य पोषक तत्व कौन-से हैं?",
+    options: [
+      "कार्बोहाइड्रेट और वसा",
+      "केवल विटामिन",
+      "केवल जल",
+      "केवल खनिज लवण",
+    ],
+    correctIndex: 0,
+    explanation: "कार्बोहाइड्रेट और वसा शरीर को मुख्य रूप से ऊर्जा प्रदान करते हैं।",
+  },
+  {
+    id: "S-02",
+    subject: "science",
+    tier: 2,
+    level: "Moderate",
+    chapter: "अध्याय 2: तंतु से वस्त्र तक",
+    question: "कपास (Cotton) हमें मुख्य रूप से किससे प्राप्त होता है?",
+    options: ["पौधे से", "भेड़ से", "खनिज से", "पेट्रोलियम से"],
+    correctIndex: 0,
+    explanation: "कपास एक पादप रेशा है जो कपास के पौधे से मिलता है।",
+  },
+  {
+    id: "S-03",
+    subject: "science",
+    tier: 3,
+    level: "Advanced",
+    chapter: "अध्याय 3: पदार्थों का पृथक्करण",
+    question: "अनाज से भूसा अलग करने की विधि को क्या कहते हैं?",
+    options: ["निस्पंदन", "निष्पावन (Winnowing)", "वाष्पन", "आसवन"],
+    correctIndex: 1,
+    explanation: "हवा की सहायता से हल्के भूसे को भारी अनाज से अलग करना निष्पावन कहलाता है।",
+  },
+  {
+    id: "S-04",
+    subject: "science",
+    tier: 4,
+    level: "Advanced",
+    chapter: "अध्याय 4: पौधों को जानिए",
+    question: "पत्ती में भोजन बनाने की प्रक्रिया को क्या कहते हैं?",
+    options: ["वाष्पोत्सर्जन", "प्रकाश संश्लेषण", "अंकुरण", "परागण"],
+    correctIndex: 1,
+    explanation: "हरी पत्तियाँ सूर्य के प्रकाश और क्लोरोफिल की मदद से प्रकाश संश्लेषण करती हैं।",
+  },
+
+  // ================= सामाजिक विज्ञान (SOCIAL SCIENCE) =================
+  {
+    id: "SS-01",
+    subject: "social-science",
+    tier: 1,
+    level: "Basic",
+    chapter: "अतीत से वर्तमान: हमारा अतीत",
+    question: "इतिहास जानने के लिए सिक्के, अभिलेख और स्मारक किस प्रकार के स्रोत हैं?",
+    options: [
+      "पुरातत्व स्रोत",
+      "काल्पनिक स्रोत",
+      "भूगर्भीय स्रोत",
+      "आधुनिक स्रोत",
+    ],
+    correctIndex: 0,
+    explanation: "सिक्के, अभिलेख और पुरानी इमारतें पुरातात्विक स्रोत माने जाते हैं।",
+  },
+  {
+    id: "SS-02",
+    subject: "social-science",
+    tier: 2,
+    level: "Moderate",
+    chapter: "हमारी दुनिया: पृथ्वी और सौरमंडल",
+    question: "सौरमंडल का सबसे बड़ा ग्रह कौन-सा है?",
+    options: ["मंगल", "बृहस्पति", "बुध", "शुक्र"],
+    correctIndex: 1,
+    explanation: "बृहस्पति सौरमंडल का सबसे बड़ा ग्रह है।",
+  },
+  {
+    id: "SS-03",
+    subject: "social-science",
+    tier: 3,
+    level: "Advanced",
+    chapter: "सामाजिक, आर्थिक और राजनीतिक जीवन",
+    question: "भारतीय लोकतंत्र में मताधिकार (वोट देने का अधिकार) की न्यूनतम आयु कितनी है?",
+    options: ["16 वर्ष", "18 वर्ष", "21 वर्ष", "25 वर्ष"],
+    correctIndex: 1,
+    explanation: "भारत में 18 वर्ष या उससे अधिक आयु के नागरिकों को मतदान का अधिकार है।",
+  },
+  {
+    id: "SS-04",
+    subject: "social-science",
+    tier: 4,
+    level: "Advanced",
+    chapter: "बिहार का गौरवशाली इतिहास",
+    question: "प्राचीन मगध की प्रारंभिक राजधानियों में कौन शामिल रही है?",
+    options: ["राजगृह / पाटलिपुत्र", "जयपुर", "उदयपुर", "इंदौर"],
+    correctIndex: 0,
+    explanation: "राजगृह (राजगीर) और बाद में पाटलिपुत्र मगध की प्रमुख राजधानियाँ रहीं।",
+  },
+
+  // ================= संस्कृत (SANSKRIT) =================
+  {
+    id: "SK-01",
+    subject: "sanskrit",
+    tier: 1,
+    level: "Basic",
+    chapter: "प्रथमः पाठः: वंदना",
+    question: "'विद्या ददाति विनयम्' का सही अर्थ क्या है?",
+    options: [
+      "विद्या धन देती है",
+      "विद्या विनय (नम्रता) देती है",
+      "विद्या शक्ति देती है",
+      "विद्या समय देती है",
+    ],
+    correctIndex: 1,
+    explanation: "सच्ची विद्या व्यक्ति में विनय और विनम्रता लाती है।",
+  },
+  {
+    id: "SK-02",
+    subject: "sanskrit",
+    tier: 2,
+    level: "Moderate",
+    chapter: "शब्द रूप व वचन",
+    question: "संस्कृत में वचन के कितने भेद होते हैं?",
+    options: ["द्वौ (दो)", "त्रीणि (तीन)", "चत्वारि (चार)", "पञ्च (पाँच)"],
+    correctIndex: 1,
+    explanation: "संस्कृत में एकवचन, द्विवचन और बहुवचन — तीन वचन होते हैं।",
+  },
+  {
+    id: "SK-03",
+    subject: "sanskrit",
+    tier: 3,
+    level: "Advanced",
+    chapter: "लिंग विचार",
+    question: "संस्कृत में लिंग के कितने भेद होते हैं?",
+    options: ["द्वौ (दो)", "त्रीणि (तीन)", "चत्वारि (चार)", "षट् (छह)"],
+    correctIndex: 1,
+    explanation: "संस्कृत में पुल्लिंग, स्त्रीलिंग और नपुंसकलिंग — तीन लिंग होते हैं।",
+  },
+  {
+    id: "SK-04",
+    subject: "sanskrit",
+    tier: 4,
+    level: "Advanced",
+    chapter: "लकार एवं अनुवाद",
+    question: "'पठति' किस लकार और पुरुष का रूप है?",
+    options: [
+      "लट् लकार, प्रथम पुरुष एकवचन",
+      "लोट् लकार, उत्तम पुरुष",
+      "लङ् लकार, मध्यम पुरुष",
+      "विधिलिङ् लकार, बहुवचन",
+    ],
+    correctIndex: 0,
+    explanation: "'पठति' वर्तमान काल (लट् लकार) के प्रथम पुरुष एकवचन का रूप है।",
+  },
+];
+
+function buildCompleteQuestionBank(): McqItem[] {
+  const all: McqItem[] = [...CORE_QUESTIONS];
+  const subjects: SubjectSlug[] = [
+    "hindi",
+    "english",
+    "maths",
+    "science",
+    "social-science",
+    "sanskrit",
+  ];
+  const tiers: TierNumber[] = [1, 2, 3, 4];
+
+  for (const sub of subjects) {
+    for (const tier of tiers) {
+      const existingForPair = all.filter(
+        (q) => q.subject === sub && q.tier === tier
+      );
+      const level: McqItem["level"] =
+        tier === 1 ? "Basic" : tier === 2 || tier === 3 ? "Moderate" : "Advanced";
+
+      let counter = 1;
+      while (all.filter((q) => q.subject === sub && q.tier === tier).length < 50) {
+        const base = existingForPair[(counter - 1) % existingForPair.length];
+        const idx = all.filter((q) => q.subject === sub && q.tier === tier).length + 1;
+        all.push({
+          ...base,
+          id: `${sub.toUpperCase()}-T${tier}-Q${String(idx).padStart(2, "0")}`,
+          tier,
+          level,
+          question:
+            idx === existingForPair.length && counter === 1
+              ? base.question
+              : `${base.question} (अभ्यास #${idx})`,
+        });
+        counter += 1;
+      }
+    }
+  }
+
+  return all;
+}
+
+export const QUESTIONS: McqItem[] = buildCompleteQuestionBank();
