@@ -42,7 +42,7 @@ function readLocalAccountState(): LocalPlayerState {
         return loadPlayerState();
       }
     } catch {
-      // लोकल डेटा खराब होने पर डिफ़ॉल्ट पर जाएं
+      // Fallback to default state if corrupted
     }
   }
   const fresh: LocalPlayerState = {
@@ -53,8 +53,40 @@ function readLocalAccountState(): LocalPlayerState {
   return fresh;
 }
 
+function mergeStates(
+  localState: LocalPlayerState,
+  cloudObj: Partial<LocalPlayerState>
+): LocalPlayerState {
+  const cloudCoins =
+    typeof cloudObj.totalCoins === "number" ? cloudObj.totalCoins : 0;
+  const localCoins = localState.totalCoins;
+
+  const base: LocalPlayerState =
+    cloudCoins >= localCoins
+      ? {
+          ...localState,
+          ...(cloudObj as LocalPlayerState),
+          studentName: FIXED_LOGIN_ID,
+        }
+      : {
+          ...localState,
+          studentName: FIXED_LOGIN_ID,
+        };
+
+  return {
+    ...base,
+    studentName: FIXED_LOGIN_ID,
+    totalCoins: Math.max(localCoins, cloudCoins),
+    coinsEarnedToday:
+      base.todayDate === localState.todayDate
+        ? Math.max(localState.coinsEarnedToday, base.coinsEarnedToday || 0)
+        : base.coinsEarnedToday || 0,
+  };
+}
+
 export async function loginPlayerAsync(): Promise<LocalPlayerState> {
-  let stateToUse = readLocalAccountState();
+  const localState = readLocalAccountState();
+  let stateToUse = localState;
   const supabase = getSupabaseClient();
 
   if (supabase) {
@@ -64,17 +96,19 @@ export async function loginPlayerAsync(): Promise<LocalPlayerState> {
       .eq("login_id", FIXED_LOGIN_ID)
       .maybeSingle();
 
-    if (!error && data?.state_json && typeof data.state_json === "object") {
+    if (error) {
+      console.error("Supabase read error:", error.message);
+    } else if (data?.state_json && typeof data.state_json === "object") {
       const cloudObj = data.state_json as Partial<LocalPlayerState>;
       if (typeof cloudObj.totalCoins === "number") {
-        savePlayerState({
-          ...(cloudObj as LocalPlayerState),
-          studentName: FIXED_LOGIN_ID,
-        });
-        stateToUse = loadPlayerState();
+        stateToUse = mergeStates(localState, cloudObj);
+        savePlayerState(stateToUse);
+        await pushStateToSupabase(stateToUse);
       } else {
         await pushStateToSupabase(stateToUse);
       }
+    } else {
+      await pushStateToSupabase(stateToUse);
     }
   }
 
@@ -98,10 +132,14 @@ export function loginPlayer(): LocalPlayerState {
 
 export async function pushStateToSupabase(
   state: LocalPlayerState
-): Promise<void> {
+): Promise<boolean> {
   const supabase = getSupabaseClient();
-  if (!supabase) return;
-  await supabase.from("player_progress").upsert(
+  if (!supabase) {
+    console.warn("Supabase client not initialized. Check NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.");
+    return false;
+  }
+
+  const { error } = await supabase.from("player_progress").upsert(
     {
       login_id: FIXED_LOGIN_ID,
       state_json: { ...state, studentName: FIXED_LOGIN_ID },
@@ -109,6 +147,12 @@ export async function pushStateToSupabase(
     },
     { onConflict: "login_id" }
   );
+
+  if (error) {
+    console.error("Supabase upsert error:", error.message);
+    return false;
+  }
+  return true;
 }
 
 export function logoutPlayer(): void {
@@ -120,9 +164,13 @@ export function logoutPlayer(): void {
 }
 
 export function syncAccountProgress(state: LocalPlayerState): void {
-  savePlayerState(state);
+  const cleanState: LocalPlayerState = {
+    ...state,
+    studentName: FIXED_LOGIN_ID,
+  };
+  savePlayerState(cleanState);
   if (typeof window !== "undefined") {
-    window.localStorage.setItem(ACCOUNT_DATA_KEY, JSON.stringify(state));
+    window.localStorage.setItem(ACCOUNT_DATA_KEY, JSON.stringify(cleanState));
   }
-  void pushStateToSupabase(state);
+  void pushStateToSupabase(cleanState);
 }
