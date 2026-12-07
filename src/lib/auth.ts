@@ -1,4 +1,5 @@
 import {
+  ActivityLogEntry,
   AdminBroadcastItem,
   LocalPlayerState,
   RedemptionItem,
@@ -31,28 +32,58 @@ export function isPlayerLoggedIn(): boolean {
   return window.localStorage.getItem(SESSION_KEY) === "true";
 }
 
+function writeAllLocalCopies(state: LocalPlayerState): LocalPlayerState {
+  const normalized: LocalPlayerState = {
+    ...state,
+    studentName: FIXED_LOGIN_ID,
+    stateVerification: "Genuine",
+  };
+  savePlayerState(normalized);
+  if (typeof window !== "undefined") {
+    window.localStorage.setItem(ACCOUNT_DATA_KEY, JSON.stringify(normalized));
+  }
+  return normalized;
+}
+
 function readLocalAccountState(): LocalPlayerState {
   if (typeof window === "undefined") {
     return { ...getDefaultState(), studentName: FIXED_LOGIN_ID };
   }
+
+  const primary = loadPlayerState();
   const savedRaw = window.localStorage.getItem(ACCOUNT_DATA_KEY);
+
   if (savedRaw) {
     try {
-      const parsed = JSON.parse(savedRaw) as LocalPlayerState;
+      const parsed = JSON.parse(savedRaw) as Partial<LocalPlayerState>;
       if (parsed && typeof parsed.totalCoins === "number") {
-        savePlayerState({ ...parsed, studentName: FIXED_LOGIN_ID });
-        return loadPlayerState();
+        const mergedInitial: LocalPlayerState = {
+          ...primary,
+          ...(parsed as LocalPlayerState),
+          totalCoins: Math.max(primary.totalCoins, Number(parsed.totalCoins) || 0),
+          redemptions: mergeRedemptions(
+            primary.redemptions || [],
+            Array.isArray(parsed.redemptions) ? parsed.redemptions : []
+          ),
+          activityHistory: mergeHistory(
+            primary.activityHistory || [],
+            Array.isArray(parsed.activityHistory) ? parsed.activityHistory : []
+          ),
+          broadcastHistory: mergeBroadcasts(
+            primary.broadcastHistory || [],
+            Array.isArray(parsed.broadcastHistory) ? parsed.broadcastHistory : []
+          ),
+          studentName: FIXED_LOGIN_ID,
+          stateVerification: "Genuine",
+        };
+        return writeAllLocalCopies(mergedInitial);
       }
     } catch {
-      // Fallback to default state
+      // Fallback to primary state
     }
   }
-  const fresh: LocalPlayerState = {
-    ...getDefaultState(),
-    studentName: FIXED_LOGIN_ID,
-  };
-  savePlayerState(fresh);
-  return fresh;
+
+  return writeAllLocalCopies(primary);
 }
 
 function mergeRedemptions(
@@ -60,21 +91,61 @@ function mergeRedemptions(
   cloudList: RedemptionItem[] = []
 ): RedemptionItem[] {
   const map = new Map<string, RedemptionItem>();
-  for (const r of [...cloudList, ...localList]) {
-    if (!r || !r.id) continue;
-    const prev = map.get(r.id);
-    map.set(r.id, {
-      ...prev,
-      ...r,
-      giftCode: r.giftCode ?? prev?.giftCode,
-      codeVisibilityMode: r.codeVisibilityMode ?? prev?.codeVisibilityMode,
-      codeRevealFromMs: r.codeRevealFromMs ?? prev?.codeRevealFromMs,
-      codeRevealUntilMs: r.codeRevealUntilMs ?? prev?.codeRevealUntilMs,
-      delayDays: r.delayDays ?? prev?.delayDays,
-      delayNotice: r.delayNotice ?? prev?.delayNotice,
-    });
+
+  for (const r of localList) {
+    if (r && r.id) {
+      map.set(r.id, { ...r });
+    }
   }
+
+  for (const c of cloudList) {
+    if (!c || !c.id) continue;
+    const existing = map.get(c.id);
+    if (!existing) {
+      map.set(c.id, { ...c });
+    } else {
+      const hasCloudCode = Boolean(c.giftCode && c.giftCode.trim().length > 0);
+      const hasLocalCode = Boolean(
+        existing.giftCode && existing.giftCode.trim().length > 0
+      );
+
+      map.set(c.id, {
+        ...existing,
+        ...c,
+        giftCode: hasCloudCode ? c.giftCode : existing.giftCode,
+        codeVisibilityMode:
+          c.codeVisibilityMode ?? existing.codeVisibilityMode ?? "sunday",
+        codeRevealFromMs: c.codeRevealFromMs ?? existing.codeRevealFromMs,
+        codeRevealUntilMs: c.codeRevealUntilMs ?? existing.codeRevealUntilMs,
+        delayDays: c.delayDays ?? existing.delayDays,
+        delayNotice: c.delayNotice ?? existing.delayNotice,
+        status:
+          c.status === "approved" ||
+          c.status === "delayed_refunded" ||
+          existing.status === "approved" ||
+          existing.status === "delayed_refunded"
+            ? c.status === "delayed_refunded" ||
+              existing.status === "delayed_refunded"
+              ? "delayed_refunded"
+              : "approved"
+            : c.status || existing.status,
+      });
+    }
+  }
+
   return Array.from(map.values()).sort((a, b) => Number(b.id) - Number(a.id));
+}
+
+function mergeHistory(
+  localList: ActivityLogEntry[] = [],
+  cloudList: ActivityLogEntry[] = []
+): ActivityLogEntry[] {
+  const map = new Map<string, ActivityLogEntry>();
+  for (const item of [...cloudList, ...localList]) {
+    if (!item || !item.id) continue;
+    map.set(item.id, { ...map.get(item.id), ...item });
+  }
+  return Array.from(map.values()).slice(0, 200);
 }
 
 function mergeBroadcasts(
@@ -82,9 +153,9 @@ function mergeBroadcasts(
   cloudList: AdminBroadcastItem[] = []
 ): AdminBroadcastItem[] {
   const map = new Map<string, AdminBroadcastItem>();
-  for (const b of [...cloudList, ...localList]) {
-    if (!b || !b.id) continue;
-    map.set(b.id, { ...map.get(b.id), ...b });
+  for (const item of [...cloudList, ...localList]) {
+    if (!item || !item.id) continue;
+    map.set(item.id, { ...map.get(item.id), ...item });
   }
   return Array.from(map.values()).sort((a, b) => Number(b.id) - Number(a.id));
 }
@@ -97,30 +168,49 @@ function mergeStates(
     typeof cloudObj.totalCoins === "number" ? cloudObj.totalCoins : 0;
   const localCoins = localState.totalCoins;
 
+  const mergedRedemptions = mergeRedemptions(
+    localState.redemptions || [],
+    Array.isArray(cloudObj.redemptions) ? cloudObj.redemptions : []
+  );
+
+  // If cloud has a newer admin approval or refund, respect cloud coins when cloud approved/refunded
+  const cloudHasApprovedOrRefunded = Array.isArray(cloudObj.redemptions)
+    ? cloudObj.redemptions.some(
+        (r) => r.status === "approved" || r.status === "delayed_refunded"
+      )
+    : false;
+
+  const resolvedCoins = cloudHasApprovedOrRefunded
+    ? cloudCoins
+    : Math.max(localCoins, cloudCoins);
+
   const base: LocalPlayerState =
-    cloudCoins >= localCoins
+    cloudCoins >= localCoins || cloudHasApprovedOrRefunded
       ? {
           ...localState,
           ...(cloudObj as LocalPlayerState),
           studentName: FIXED_LOGIN_ID,
+          stateVerification: "Genuine",
         }
       : {
           ...localState,
           studentName: FIXED_LOGIN_ID,
+          stateVerification: "Genuine",
         };
 
   return {
     ...base,
     studentName: FIXED_LOGIN_ID,
     stateVerification: "Genuine",
-    totalCoins: Math.max(localCoins, cloudCoins),
+    totalCoins: Math.max(0, resolvedCoins),
     coinsEarnedToday:
       base.todayDate === localState.todayDate
         ? Math.max(localState.coinsEarnedToday, base.coinsEarnedToday || 0)
         : base.coinsEarnedToday || 0,
-    redemptions: mergeRedemptions(
-      localState.redemptions || [],
-      Array.isArray(cloudObj.redemptions) ? cloudObj.redemptions : []
+    redemptions: mergedRedemptions,
+    activityHistory: mergeHistory(
+      localState.activityHistory || [],
+      Array.isArray(cloudObj.activityHistory) ? cloudObj.activityHistory : []
     ),
     broadcastHistory: mergeBroadcasts(
       localState.broadcastHistory || [],
@@ -145,37 +235,9 @@ export async function loginPlayerAsync(): Promise<LocalPlayerState> {
       console.error("Supabase read error:", error.message);
     } else if (data?.state_json && typeof data.state_json === "object") {
       const cloudObj = data.state_json as Partial<LocalPlayerState>;
-      if (typeof cloudObj.totalCoins === "number") {
+      if (typeof cloudObj.totalCoins === "number" || Array.isArray(cloudObj.redemptions)) {
         stateToUse = mergeStates(localState, cloudObj);
-        savePlayerState(stateToUse);
-      }
-    }
-
-    if (!stateToUse.redemptions.length) {
-      const { data: reqRows } = await supabase
-        .from("redemption_requests")
-        .select("id, tier_label, coins_spent, reward_value, status, week_key, created_at")
-        .eq("login_id", FIXED_LOGIN_ID);
-
-      if (Array.isArray(reqRows) && reqRows.length > 0) {
-        stateToUse = {
-          ...stateToUse,
-          redemptions: reqRows.map((row) => ({
-            id: String(row.id),
-            tierLabel: String(row.tier_label || "गिफ्ट कार्ड"),
-            coinsSpent: Number(row.coins_spent) || 0,
-            rewardValue: String(row.reward_value || ""),
-            status:
-              row.status === "approved" || row.status === "delayed_refunded"
-                ? row.status
-                : "pending_approval",
-            date: row.created_at
-              ? new Date(String(row.created_at)).toLocaleString("hi-IN")
-              : new Date().toLocaleString("hi-IN"),
-            weekKey: row.week_key ? String(row.week_key) : undefined,
-          })),
-        };
-        savePlayerState(stateToUse);
+        writeAllLocalCopies(stateToUse);
       }
     }
 
@@ -218,11 +280,6 @@ export async function pushStateToSupabase(
     stateVerification: "Genuine",
   };
 
-  const totalQuestionsToday = Object.values(cleanState.dailyBySubject || {}).reduce(
-    (sum, log) => sum + (log?.questionsAnswered || 0),
-    0
-  );
-
   const { error: progressErr } = await supabase.from("player_progress").upsert(
     {
       login_id: FIXED_LOGIN_ID,
@@ -238,76 +295,21 @@ export async function pushStateToSupabase(
     return false;
   }
 
-  const { error: profileErr } = await supabase.from("student_profiles").upsert(
-    {
-      login_id: FIXED_LOGIN_ID,
-      student_name: FIXED_LOGIN_ID,
-      total_coins: cleanState.totalCoins,
-      updated_at: nowIso,
-    },
-    { onConflict: "login_id" }
-  );
-
-  if (profileErr) {
-    console.error("student_profiles upsert error:", profileErr.message);
-  }
-
-  const { error: dailyErr } = await supabase.from("daily_progress").upsert(
-    {
-      login_id: FIXED_LOGIN_ID,
-      play_date: cleanState.todayDate,
-      coins_earned_today: cleanState.coinsEarnedToday,
-      subjects_played: cleanState.subjectsPlayedToday || [],
-      questions_answered: totalQuestionsToday,
-      updated_at: nowIso,
-    },
-    { onConflict: "login_id,play_date" }
-  );
-
-  if (dailyErr) {
-    console.error("daily_progress upsert error:", dailyErr.message);
-  }
-
-  if (Array.isArray(cleanState.redemptions) && cleanState.redemptions.length > 0) {
-    const rows = cleanState.redemptions.map((r) => ({
-      id: r.id,
-      login_id: FIXED_LOGIN_ID,
-      tier_label: r.tierLabel,
-      coins_spent: r.coinsSpent,
-      reward_value: r.rewardValue,
-      status: r.status,
-      week_key: r.weekKey ?? null,
-    }));
-
-    const { error: redeemErr } = await supabase
-      .from("redemption_requests")
-      .upsert(rows, { onConflict: "id" });
-
-    if (redeemErr) {
-      console.error("redemption_requests upsert error:", redeemErr.message);
-    }
-  }
-
   return true;
 }
 
 export function logoutPlayer(): void {
   if (typeof window === "undefined") return;
-  const current = loadPlayerState();
-  window.localStorage.setItem(ACCOUNT_DATA_KEY, JSON.stringify(current));
+  const current = writeAllLocalCopies(loadPlayerState());
   void pushStateToSupabase(current);
   window.localStorage.removeItem(SESSION_KEY);
 }
 
 export function syncAccountProgress(state: LocalPlayerState): void {
-  const cleanState: LocalPlayerState = {
+  const cleanState = writeAllLocalCopies({
     ...state,
     studentName: FIXED_LOGIN_ID,
     stateVerification: "Genuine",
-  };
-  savePlayerState(cleanState);
-  if (typeof window !== "undefined") {
-    window.localStorage.setItem(ACCOUNT_DATA_KEY, JSON.stringify(cleanState));
-  }
+  });
   void pushStateToSupabase(cleanState);
 }
