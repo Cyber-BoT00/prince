@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { TopHud } from "@/components/TopHud";
 import { ADMIN_UNLOCK_KEY } from "@/app/vikrant/page";
-import { syncAccountProgress } from "@/lib/auth";
+import { loginPlayerAsync, syncAccountProgress } from "@/lib/auth";
 import {
   AdminBroadcastItem,
   CodeVisibilityMode,
@@ -51,20 +51,36 @@ export default function AdminPanelPage() {
   const [statusBanner, setStatusBanner] = useState<string>("");
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    const unlocked = window.localStorage.getItem(ADMIN_UNLOCK_KEY) === "granted";
-    setAllowed(unlocked);
-    if (!unlocked) return;
+    let active = true;
 
-    const loaded = loadPlayerState();
-    setState(loaded);
+    async function loadAdminData() {
+      if (typeof window === "undefined") return;
+      const unlocked =
+        window.localStorage.getItem(ADMIN_UNLOCK_KEY) === "granted";
+      if (!active) return;
+      setAllowed(unlocked);
+      if (!unlocked) return;
 
-    try {
-      const hRaw = window.localStorage.getItem(ADMIN_HISTORY_KEY);
-      if (hRaw) setHistoryList(JSON.parse(hRaw));
-    } catch {
-      // Ignore parse errors
+      const localLoaded = loadPlayerState();
+      setState(localLoaded);
+
+      try {
+        const hRaw = window.localStorage.getItem(ADMIN_HISTORY_KEY);
+        if (hRaw) setHistoryList(JSON.parse(hRaw));
+      } catch {
+        // Ignore parse errors
+      }
+
+      const synced = await loginPlayerAsync();
+      if (active) {
+        setState(synced);
+      }
     }
+
+    void loadAdminData();
+    return () => {
+      active = false;
+    };
   }, []);
 
   if (allowed === false) {
@@ -80,7 +96,7 @@ export default function AdminPanelPage() {
   const upcomingOrScheduledLogs = historyList.filter(
     (item) => item.dateKey > todayKey
   );
-  const redemptions = state.redemptions;
+  const redemptions = state.redemptions || [];
   const broadcasts = state.broadcastHistory || [];
 
   function persistAll(
@@ -276,10 +292,9 @@ export default function AdminPanelPage() {
 
           <button
             type="button"
-            onClick={() => {
-              const fresh = loadPlayerState();
-              setState(fresh);
-              syncAccountProgress(fresh);
+            onClick={async () => {
+              const synced = await loginPlayerAsync();
+              setState(synced);
               setStatusBanner("लेटेस्ट डेटा रीफ्रेश और सिंक हो गया।");
             }}
             className="btn-3d-rich btn-indigo-3d inline-flex items-center gap-1.5 px-4 py-2.5 text-xs sm:text-sm font-black"

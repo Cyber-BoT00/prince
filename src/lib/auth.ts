@@ -1,5 +1,7 @@
 import {
+  AdminBroadcastItem,
   LocalPlayerState,
+  RedemptionItem,
   getDefaultState,
   loadPlayerState,
   savePlayerState,
@@ -53,6 +55,40 @@ function readLocalAccountState(): LocalPlayerState {
   return fresh;
 }
 
+function mergeRedemptions(
+  localList: RedemptionItem[] = [],
+  cloudList: RedemptionItem[] = []
+): RedemptionItem[] {
+  const map = new Map<string, RedemptionItem>();
+  for (const r of [...cloudList, ...localList]) {
+    if (!r || !r.id) continue;
+    const prev = map.get(r.id);
+    map.set(r.id, {
+      ...prev,
+      ...r,
+      giftCode: r.giftCode ?? prev?.giftCode,
+      codeVisibilityMode: r.codeVisibilityMode ?? prev?.codeVisibilityMode,
+      codeRevealFromMs: r.codeRevealFromMs ?? prev?.codeRevealFromMs,
+      codeRevealUntilMs: r.codeRevealUntilMs ?? prev?.codeRevealUntilMs,
+      delayDays: r.delayDays ?? prev?.delayDays,
+      delayNotice: r.delayNotice ?? prev?.delayNotice,
+    });
+  }
+  return Array.from(map.values()).sort((a, b) => Number(b.id) - Number(a.id));
+}
+
+function mergeBroadcasts(
+  localList: AdminBroadcastItem[] = [],
+  cloudList: AdminBroadcastItem[] = []
+): AdminBroadcastItem[] {
+  const map = new Map<string, AdminBroadcastItem>();
+  for (const b of [...cloudList, ...localList]) {
+    if (!b || !b.id) continue;
+    map.set(b.id, { ...map.get(b.id), ...b });
+  }
+  return Array.from(map.values()).sort((a, b) => Number(b.id) - Number(a.id));
+}
+
 function mergeStates(
   localState: LocalPlayerState,
   cloudObj: Partial<LocalPlayerState>
@@ -76,11 +112,20 @@ function mergeStates(
   return {
     ...base,
     studentName: FIXED_LOGIN_ID,
+    stateVerification: "Genuine",
     totalCoins: Math.max(localCoins, cloudCoins),
     coinsEarnedToday:
       base.todayDate === localState.todayDate
         ? Math.max(localState.coinsEarnedToday, base.coinsEarnedToday || 0)
         : base.coinsEarnedToday || 0,
+    redemptions: mergeRedemptions(
+      localState.redemptions || [],
+      Array.isArray(cloudObj.redemptions) ? cloudObj.redemptions : []
+    ),
+    broadcastHistory: mergeBroadcasts(
+      localState.broadcastHistory || [],
+      Array.isArray(cloudObj.broadcastHistory) ? cloudObj.broadcastHistory : []
+    ),
   };
 }
 
@@ -105,6 +150,35 @@ export async function loginPlayerAsync(): Promise<LocalPlayerState> {
         savePlayerState(stateToUse);
       }
     }
+
+    if (!stateToUse.redemptions.length) {
+      const { data: reqRows } = await supabase
+        .from("redemption_requests")
+        .select("id, tier_label, coins_spent, reward_value, status, week_key, created_at")
+        .eq("login_id", FIXED_LOGIN_ID);
+
+      if (Array.isArray(reqRows) && reqRows.length > 0) {
+        stateToUse = {
+          ...stateToUse,
+          redemptions: reqRows.map((row) => ({
+            id: String(row.id),
+            tierLabel: String(row.tier_label || "गिफ्ट कार्ड"),
+            coinsSpent: Number(row.coins_spent) || 0,
+            rewardValue: String(row.reward_value || ""),
+            status:
+              row.status === "approved" || row.status === "delayed_refunded"
+                ? row.status
+                : "pending_approval",
+            date: row.created_at
+              ? new Date(String(row.created_at)).toLocaleString("hi-IN")
+              : new Date().toLocaleString("hi-IN"),
+            weekKey: row.week_key ? String(row.week_key) : undefined,
+          })),
+        };
+        savePlayerState(stateToUse);
+      }
+    }
+
     await pushStateToSupabase(stateToUse);
   }
 
@@ -141,6 +215,7 @@ export async function pushStateToSupabase(
   const cleanState: LocalPlayerState = {
     ...state,
     studentName: FIXED_LOGIN_ID,
+    stateVerification: "Genuine",
   };
 
   const totalQuestionsToday = Object.values(cleanState.dailyBySubject || {}).reduce(
@@ -228,6 +303,7 @@ export function syncAccountProgress(state: LocalPlayerState): void {
   const cleanState: LocalPlayerState = {
     ...state,
     studentName: FIXED_LOGIN_ID,
+    stateVerification: "Genuine",
   };
   savePlayerState(cleanState);
   if (typeof window !== "undefined") {
