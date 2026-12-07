@@ -23,9 +23,7 @@ import {
   loadPlayerState,
 } from "@/lib/gameRules";
 
-const DEVICE_BROADCAST_KEY = "class6_quest_same_device_broadcast_v1";
 const ADMIN_HISTORY_KEY = "class6_quest_admin_history_v1";
-const ADMIN_BROADCAST_LOG_KEY = "class6_quest_admin_broadcast_log_v1";
 
 interface AdminHistoryItem {
   id: string;
@@ -56,7 +54,6 @@ export default function AdminPanelPage() {
   const [delayDaysMap, setDelayDaysMap] = useState<Record<string, number>>({});
   const [broadcastText, setBroadcastText] = useState<string>("");
   const [historyList, setHistoryList] = useState<AdminHistoryItem[]>([]);
-  const [broadcasts, setBroadcasts] = useState<AdminBroadcastItem[]>([]);
   const [statusBanner, setStatusBanner] = useState<string>("");
 
   useEffect(() => {
@@ -71,8 +68,6 @@ export default function AdminPanelPage() {
     try {
       const hRaw = window.localStorage.getItem(ADMIN_HISTORY_KEY);
       if (hRaw) setHistoryList(JSON.parse(hRaw));
-      const bRaw = window.localStorage.getItem(ADMIN_BROADCAST_LOG_KEY);
-      if (bRaw) setBroadcasts(JSON.parse(bRaw));
     } catch {
       // Ignore parse errors
     }
@@ -92,37 +87,21 @@ export default function AdminPanelPage() {
     (item) => item.dateKey > todayKey
   );
   const redemptions = state.redemptions as AdminRedeemRecord[];
+  const broadcasts = state.broadcastHistory || [];
 
-  function persistProgressAndLogs(
+  function persistAll(
     nextState: LocalPlayerState,
     nextHistory: AdminHistoryItem[],
-    nextBroadcasts: AdminBroadcastItem[],
-    bannerText: string,
-    sameDeviceBroadcast?: AdminBroadcastItem
+    bannerText: string
   ) {
     setState(nextState);
     setHistoryList(nextHistory);
-    setBroadcasts(nextBroadcasts);
     setStatusBanner(bannerText);
 
-    // Cross-device state excludes any device-only broadcast
-    syncAccountProgress({
-      ...nextState,
-      broadcastHistory: [],
-    });
+    syncAccountProgress(nextState);
 
     if (typeof window !== "undefined") {
       window.localStorage.setItem(ADMIN_HISTORY_KEY, JSON.stringify(nextHistory));
-      window.localStorage.setItem(
-        ADMIN_BROADCAST_LOG_KEY,
-        JSON.stringify(nextBroadcasts)
-      );
-      if (sameDeviceBroadcast) {
-        window.localStorage.setItem(
-          DEVICE_BROADCAST_KEY,
-          JSON.stringify(sameDeviceBroadcast)
-        );
-      }
     }
   }
 
@@ -151,10 +130,9 @@ export default function AdminPanelPage() {
       `${coinReason || "सिक्का अपडेट"} (${mode === "add" ? "+" : "-"}${amt})`,
       actualDelta
     );
-    persistProgressAndLogs(
+    persistAll(
       updated,
       nextHist,
-      broadcasts,
       `सिक्के अपडेट हो गए: अब कुल ${nextCoins} सिक्के हैं।`
     );
   }
@@ -179,10 +157,9 @@ export default function AdminPanelPage() {
       `गिफ्ट कोड जारी (${item.tierLabel}) — कोड: ${code || "भेजा गया"}`,
       0
     );
-    persistProgressAndLogs(
+    persistAll(
       updated,
       nextHist,
-      broadcasts,
       `${item.tierLabel} रिडीम मंजूर और कोड सेव कर दिया गया।`
     );
   }
@@ -205,7 +182,7 @@ export default function AdminPanelPage() {
     );
 
     const nowMs = Date.now();
-    const deviceOnlyBroadcast: AdminBroadcastItem = {
+    const newBroadcast: AdminBroadcastItem = {
       id: `${nowMs}`,
       message: delayNotice,
       createdAt: new Date(nowMs).toLocaleString("hi-IN"),
@@ -216,6 +193,7 @@ export default function AdminPanelPage() {
       ...state,
       totalCoins: refundedCoins,
       redemptions: updatedRedemptions as LocalPlayerState["redemptions"],
+      broadcastHistory: [newBroadcast, ...(state.broadcastHistory || [])],
     };
 
     const nextHist = appendHistory(
@@ -223,12 +201,10 @@ export default function AdminPanelPage() {
       item.coinsSpent
     );
 
-    persistProgressAndLogs(
+    persistAll(
       updated,
       nextHist,
-      [deviceOnlyBroadcast, ...broadcasts],
-      `${item.coinsSpent} सिक्के वापस जुड़ गए और ${days} दिन देरी का संदेश केवल इसी डिवाइस की होमस्क्रीन पर 24 घंटे के लिए लगा दिया गया।`,
-      deviceOnlyBroadcast
+      `${item.coinsSpent} सिक्के वापस जुड़ गए और ${days} दिन देरी का संदेश 24 घंटे के लिए लगा दिया गया।`
     );
   }
 
@@ -243,16 +219,18 @@ export default function AdminPanelPage() {
       expiresAt: nowMs + 24 * 60 * 60 * 1000,
     };
     const nextHist = appendHistory(
-      `होमस्क्रीन संदेश (24 घंटे • केवल इसी डिवाइस): "${record.message}"`,
+      `होमस्क्रीन संदेश (24 घंटे): "${record.message}"`,
       0
     );
+    const updated: LocalPlayerState = {
+      ...state,
+      broadcastHistory: [record, ...(state.broadcastHistory || [])],
+    };
     setBroadcastText("");
-    persistProgressAndLogs(
-      state,
+    persistAll(
+      updated,
       nextHist,
-      [record, ...broadcasts],
-      "संदेश केवल इसी डिवाइस की होमस्क्रीन पर 24 घंटे के लिए दिखेगा और एडमिन लॉग में स्थायी रूप से सेव है।",
-      record
+      "संदेश होमस्क्रीन के ऊपर 24 घंटे के लिए लगा दिया गया है और एडमिन लॉग में स्थायी रूप से सेव है।"
     );
   }
 
@@ -284,7 +262,7 @@ export default function AdminPanelPage() {
             onClick={() => {
               const fresh = loadPlayerState();
               setState(fresh);
-              syncAccountProgress({ ...fresh, broadcastHistory: [] });
+              syncAccountProgress(fresh);
               setStatusBanner("लेटेस्ट डेटा रीफ्रेश और सिंक हो गया।");
             }}
             className="btn-3d-rich btn-indigo-3d inline-flex items-center gap-1.5 px-4 py-2.5 text-xs sm:text-sm font-black"
@@ -430,9 +408,7 @@ export default function AdminPanelPage() {
         <section className="eye-safe-card space-y-4 p-5">
           <div className="flex items-center gap-2 text-lg font-black text-stone-900">
             <Megaphone className="h-5 w-5 text-teal-700" />
-            <h2>
-              होमस्क्रीन संदेश (केवल इसी डिवाइस पर 24 घंटे, एडमिन में स्थायी)
-            </h2>
+            <h2>होमस्क्रीन संदेश (24 घंटे तक ऊपर दिखेगा, यहाँ स्थायी सेव)</h2>
           </div>
 
           <form
@@ -443,7 +419,7 @@ export default function AdminPanelPage() {
               type="text"
               value={broadcastText}
               onChange={(e) => setBroadcastText(e.target.value)}
-              placeholder="केवल इसी डिवाइस की होमस्क्रीन पर दिखाने वाला संदेश लिखें..."
+              placeholder="होमस्क्रीन पर दिखाने वाला संदेश लिखें..."
               className="flex-1 rounded-xl border border-stone-300 bg-[#ebe7dc] px-4 py-2.5 text-sm font-bold text-stone-900"
             />
             <button
@@ -467,7 +443,7 @@ export default function AdminPanelPage() {
                     {b.createdAt} •{" "}
                     {expired
                       ? "24 घंटे पूरे (एडमिन लॉग में सुरक्षित)"
-                      : "इसी डिवाइस की होमस्क्रीन पर सक्रिय"}
+                      : "होम पर सक्रिय"}
                   </span>
                 </div>
               );

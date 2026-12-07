@@ -36,29 +36,16 @@ const HINDI_DAYS = [
   "शनिवार",
 ];
 
-const DEVICE_BROADCAST_KEY = "class6_quest_same_device_broadcast_v1";
-
-function getSameDeviceActiveBroadcast(): AdminBroadcastItem | null {
-  if (typeof window === "undefined") return null;
+function getActiveBroadcast(
+  state: LocalPlayerState | null
+): AdminBroadcastItem | null {
+  if (!state?.broadcastHistory?.length) return null;
   const nowMs = Date.now();
-
-  try {
-    const raw = window.localStorage.getItem(DEVICE_BROADCAST_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as AdminBroadcastItem;
-    if (
-      parsed &&
-      typeof parsed.expiresAt === "number" &&
-      nowMs < parsed.expiresAt
-    ) {
-      return parsed;
-    }
-    window.localStorage.removeItem(DEVICE_BROADCAST_KEY);
-  } catch {
-    // Ignore storage parse error
-  }
-
-  return null;
+  return (
+    state.broadcastHistory.find(
+      (item) => typeof item.expiresAt === "number" && nowMs < item.expiresAt
+    ) || null
+  );
 }
 
 export default function HomePage() {
@@ -80,12 +67,12 @@ export default function HomePage() {
       if (authed) {
         const localFirst = loadPlayerState();
         setState(localFirst);
-        setActiveBroadcast(getSameDeviceActiveBroadcast());
+        setActiveBroadcast(getActiveBroadcast(localFirst));
 
         const synced = await loginPlayerAsync();
         if (active) {
           setState(synced);
-          setActiveBroadcast(getSameDeviceActiveBroadcast());
+          setActiveBroadcast(getActiveBroadcast(synced));
         }
       }
 
@@ -119,10 +106,10 @@ export default function HomePage() {
         onSuccess={async (loggedState) => {
           setState(loggedState);
           setLoggedIn(true);
-          setActiveBroadcast(getSameDeviceActiveBroadcast());
+          setActiveBroadcast(getActiveBroadcast(loggedState));
           const synced = await loginPlayerAsync();
           setState(synced);
-          setActiveBroadcast(getSameDeviceActiveBroadcast());
+          setActiveBroadcast(getActiveBroadcast(synced));
         }}
       />
     );
