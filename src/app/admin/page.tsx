@@ -18,8 +18,11 @@ import { ADMIN_UNLOCK_KEY } from "@/app/vikrant/page";
 import { syncAccountProgress } from "@/lib/auth";
 import {
   AdminBroadcastItem,
+  CodeVisibilityMode,
   LocalPlayerState,
+  RedemptionItem,
   getTodayKey,
+  getUpcomingSundayEndMs,
   loadPlayerState,
 } from "@/lib/gameRules";
 
@@ -33,24 +36,15 @@ interface AdminHistoryItem {
   dateKey: string;
 }
 
-interface AdminRedeemRecord {
-  id: string;
-  tierLabel: string;
-  coinsSpent: number;
-  rewardValue: string;
-  status: "pending_approval" | "approved" | "delayed_refunded";
-  date: string;
-  giftCode?: string;
-  delayDays?: number;
-  delayNotice?: string;
-}
-
 export default function AdminPanelPage() {
   const [allowed, setAllowed] = useState<boolean | null>(null);
   const [state, setState] = useState<LocalPlayerState | null>(null);
   const [coinDeltaInput, setCoinDeltaInput] = useState<number>(10);
   const [coinReason, setCoinReason] = useState<string>("मैनुअल एडजस्टमेंट");
   const [giftCodeMap, setGiftCodeMap] = useState<Record<string, string>>({});
+  const [visibilityModeMap, setVisibilityModeMap] = useState<
+    Record<string, CodeVisibilityMode>
+  >({});
   const [delayDaysMap, setDelayDaysMap] = useState<Record<string, number>>({});
   const [broadcastText, setBroadcastText] = useState<string>("");
   const [historyList, setHistoryList] = useState<AdminHistoryItem[]>([]);
@@ -86,7 +80,7 @@ export default function AdminPanelPage() {
   const upcomingOrScheduledLogs = historyList.filter(
     (item) => item.dateKey > todayKey
   );
-  const redemptions = state.redemptions as AdminRedeemRecord[];
+  const redemptions = state.redemptions;
   const broadcasts = state.broadcastHistory || [];
 
   function persistAll(
@@ -137,40 +131,63 @@ export default function AdminPanelPage() {
     );
   }
 
-  function handleApproveGiftCode(item: AdminRedeemRecord) {
+  function getModeLabel(mode: CodeVisibilityMode): string {
+    if (mode === "now") return "अभी से (Current Time)";
+    if (mode === "today_to_sunday") return "आज से रविवार तक (बाद में बंद)";
+    return "केवल रविवार को";
+  }
+
+  function handleSaveGiftCode(item: RedemptionItem) {
     if (!state) return;
-    const code = (giftCodeMap[item.id] || "").trim();
-    const updatedRedemptions: AdminRedeemRecord[] = redemptions.map((r) =>
+    const code = (giftCodeMap[item.id] ?? item.giftCode ?? "").trim();
+    const mode: CodeVisibilityMode =
+      visibilityModeMap[item.id] ?? item.codeVisibilityMode ?? "now";
+
+    const nowDate = new Date();
+    const nowMs = nowDate.getTime();
+    const revealFromMs = nowMs;
+    const revealUntilMs =
+      mode === "today_to_sunday" ? getUpcomingSundayEndMs(nowDate) : undefined;
+
+    const updatedRedemptions: RedemptionItem[] = redemptions.map((r) =>
       r.id === item.id
         ? {
             ...r,
             status: "approved",
-            giftCode: code || r.giftCode || "GIFT-SENT",
+            giftCode: code || "GIFT-SENT",
+            codeVisibilityMode: mode,
+            codeRevealFromMs: revealFromMs,
+            codeRevealUntilMs: revealUntilMs,
           }
         : r
     );
+
     const updated: LocalPlayerState = {
       ...state,
-      redemptions: updatedRedemptions as LocalPlayerState["redemptions"],
+      redemptions: updatedRedemptions,
     };
+
     const nextHist = appendHistory(
-      `गिफ्ट कोड जारी (${item.tierLabel}) — कोड: ${code || "भेजा गया"}`,
+      `गिफ्ट कोड सेव (${item.tierLabel}) • मोड: ${getModeLabel(mode)} • कोड: ${
+        code || "भेजा गया"
+      }`,
       0
     );
+
     persistAll(
       updated,
       nextHist,
-      `${item.tierLabel} रिडीम मंजूर और कोड सेव कर दिया गया।`
+      `${item.tierLabel} का कोड (${getModeLabel(mode)}) सेव कर दिया गया।`
     );
   }
 
-  function handleDelayRefund(item: AdminRedeemRecord) {
+  function handleDelayRefund(item: RedemptionItem) {
     if (!state) return;
     const days = Math.max(1, Number(delayDaysMap[item.id]) || 2);
     const delayNotice = `रिडीम कोड मिलने में ${days} दिन की देरी होगी; आपके ${item.coinsSpent} सिक्के वापस जोड़ दिए गए हैं।`;
     const refundedCoins = state.totalCoins + item.coinsSpent;
 
-    const updatedRedemptions: AdminRedeemRecord[] = redemptions.map((r) =>
+    const updatedRedemptions: RedemptionItem[] = redemptions.map((r) =>
       r.id === item.id
         ? {
             ...r,
@@ -192,7 +209,7 @@ export default function AdminPanelPage() {
     const updated: LocalPlayerState = {
       ...state,
       totalCoins: refundedCoins,
-      redemptions: updatedRedemptions as LocalPlayerState["redemptions"],
+      redemptions: updatedRedemptions,
       broadcastHistory: [newBroadcast, ...(state.broadcastHistory || [])],
     };
 
@@ -324,7 +341,7 @@ export default function AdminPanelPage() {
         <section className="eye-safe-card space-y-4 p-5">
           <div className="flex items-center gap-2 text-lg font-black text-stone-900">
             <Gift className="h-5 w-5 text-amber-700" />
-            <h2>रिडीम अनुरोध (Redeem Requests)</h2>
+            <h2>रिडीम अनुरोध व कोड दिखने का समय चुनें</h2>
           </div>
 
           {redemptions.length === 0 ? (
@@ -333,28 +350,33 @@ export default function AdminPanelPage() {
             </p>
           ) : (
             <div className="space-y-3">
-              {redemptions.map((item) => (
-                <div
-                  key={item.id}
-                  className="space-y-3 rounded-2xl border border-stone-300 bg-[#e6e2d6] p-4"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-black">
-                    <span>
-                      {item.tierLabel} ({item.coinsSpent} सिक्के) — {item.date}
-                    </span>
-                    <span className="rounded-lg bg-amber-200 px-3 py-1 text-xs font-black text-amber-950">
-                      स्थिति: {item.status}
-                    </span>
-                  </div>
+              {redemptions.map((item) => {
+                const selectedMode: CodeVisibilityMode =
+                  visibilityModeMap[item.id] ??
+                  item.codeVisibilityMode ??
+                  "now";
 
-                  {item.delayNotice && (
-                    <p className="text-xs font-extrabold text-rose-800">
-                      {item.delayNotice}
-                    </p>
-                  )}
+                return (
+                  <div
+                    key={item.id}
+                    className="space-y-3 rounded-2xl border border-stone-300 bg-[#e6e2d6] p-4"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-black">
+                      <span>
+                        {item.tierLabel} ({item.coinsSpent} सिक्के) — {item.date}
+                      </span>
+                      <span className="rounded-lg bg-amber-200 px-3 py-1 text-xs font-black text-amber-950">
+                        स्थिति: {item.status}
+                      </span>
+                    </div>
 
-                  <div className="grid gap-2.5 sm:grid-cols-2">
-                    <div className="flex gap-2">
+                    {item.delayNotice && (
+                      <p className="text-xs font-extrabold text-rose-800">
+                        {item.delayNotice}
+                      </p>
+                    )}
+
+                    <div className="grid gap-2.5 lg:grid-cols-3">
                       <input
                         type="text"
                         value={giftCodeMap[item.id] ?? item.giftCode ?? ""}
@@ -365,18 +387,40 @@ export default function AdminPanelPage() {
                           }))
                         }
                         placeholder="गिफ्ट कोड दर्ज करें"
-                        className="flex-1 rounded-xl border border-stone-300 bg-[#f4f2ec] px-3 py-2 text-xs sm:text-sm font-bold"
+                        className="rounded-xl border border-stone-300 bg-[#f4f2ec] px-3 py-2 text-xs sm:text-sm font-bold"
                       />
+
+                      <select
+                        value={selectedMode}
+                        onChange={(e) =>
+                          setVisibilityModeMap((prev) => ({
+                            ...prev,
+                            [item.id]: e.target.value as CodeVisibilityMode,
+                          }))
+                        }
+                        className="rounded-xl border border-stone-300 bg-[#f4f2ec] px-3 py-2 text-xs sm:text-sm font-black text-stone-900"
+                      >
+                        <option value="now">
+                          अभी से दिखाएँ (Current Time से)
+                        </option>
+                        <option value="sunday">
+                          केवल रविवार को दिखाएँ
+                        </option>
+                        <option value="today_to_sunday">
+                          आज से रविवार तक दिखाएँ (बाद में बंद)
+                        </option>
+                      </select>
+
                       <button
                         type="button"
-                        onClick={() => handleApproveGiftCode(item)}
-                        className="btn-3d-rich btn-emerald-3d px-3.5 py-2 text-xs font-black"
+                        onClick={() => handleSaveGiftCode(item)}
+                        className="btn-3d-rich btn-emerald-3d px-3.5 py-2 text-xs sm:text-sm font-black"
                       >
-                        कोड दें व मंजूर करें
+                        कोड व समय सेव करें
                       </button>
                     </div>
 
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
                       <input
                         type="number"
                         min={1}
@@ -393,14 +437,14 @@ export default function AdminPanelPage() {
                       <button
                         type="button"
                         onClick={() => handleDelayRefund(item)}
-                        className="btn-3d-rich btn-gold-3d flex-1 px-3 py-2 text-xs font-black"
+                        className="btn-3d-rich btn-gold-3d px-3.5 py-2 text-xs font-black"
                       >
                         देरी संदेश + सिक्के वापस जोड़ें
                       </button>
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </section>

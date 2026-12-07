@@ -10,7 +10,7 @@ import {
   REWARD_TIERS,
   RedemptionItem,
   RewardTier,
-  canViewGiftCodeToday,
+  canViewRedemptionCode,
   getCurrentWeekKey,
   getTodayKey,
   hasRedeemedThisWeek,
@@ -18,7 +18,7 @@ import {
   loadPlayerState,
 } from "@/lib/gameRules";
 
-function GooglePlayTriangleSvg({ className = "h-16 w-16" }: { className?: string }) {
+function GooglePlayTriangleSvg({ className = "h-14 w-14" }: { className?: string }) {
   return (
     <svg viewBox="0 0 100 112" className={className} aria-hidden="true">
       <polygon points="10,6 68,56 10,56" fill="#00D2FF" />
@@ -122,7 +122,6 @@ export default function RewardsPage() {
 
   const currentDate = now ?? new Date();
   const canRedeemToday = isRedemptionDayAllowed(currentDate);
-  const sundayCodeVisible = canViewGiftCodeToday(currentDate);
   const alreadyRedeemedWeek = hasRedeemedThisWeek(state);
 
   function handleRedeem(tier: RewardTier) {
@@ -130,7 +129,7 @@ export default function RewardsPage() {
 
     if (!isRedemptionDayAllowed(new Date())) {
       setStatusMsg(
-        "रविवार को नया रिडीम अनुरोध नहीं किया जा सकता। रिडीम सोमवार से शनिवार तक करें, और कोड रविवार को मिलेगा।"
+        "रविवार को नया रिडीम अनुरोध नहीं किया जा सकता। रिडीम सोमवार से शनिवार तक करें।"
       );
       return;
     }
@@ -158,6 +157,7 @@ export default function RewardsPage() {
       status: "pending_approval",
       date: new Date(nowMs).toLocaleString("hi-IN"),
       weekKey: getCurrentWeekKey(new Date(nowMs)),
+      codeVisibilityMode: "sunday",
     };
 
     const nextCoins = Math.max(0, state.totalCoins - tier.coins);
@@ -181,7 +181,7 @@ export default function RewardsPage() {
     setCelebratingId(tier.id);
     setTimeout(() => setCelebratingId(null), 800);
     setStatusMsg(
-      `${tier.rewardLabel} कार्ड के लिए ${tier.coins} सिक्के कट गए हैं। गिफ्ट कोड रविवार को इसी रिडीम कार्ड में दिखेगा।`
+      `${tier.rewardLabel} कार्ड के लिए ${tier.coins} सिक्के कट गए हैं। गिफ्ट कोड एडमिन सेटिंग के अनुसार इसी रिडीम कार्ड में दिखेगा।`
     );
     syncAccountProgress(updated);
   }
@@ -209,8 +209,8 @@ export default function RewardsPage() {
               <Calendar className="h-3.5 w-3.5 text-teal-800" />
               <span>
                 {canRedeemToday
-                  ? "आज रिडीम खुला है (रविवार को कोड दिखेगा)"
-                  : "आज रविवार है: नया रिडीम बंद, कोड देखने का दिन"}
+                  ? "आज रिडीम अनुरोध खुला है"
+                  : "आज रविवार है: नया रिडीम बंद"}
               </span>
             </span>
           </div>
@@ -219,9 +219,9 @@ export default function RewardsPage() {
             Google Play रिचार्ज कार्ड रिडीम करें
           </h1>
           <p className="text-xs sm:text-sm font-bold text-stone-600">
-            रिडीम <strong>सोमवार से शनिवार</strong> तक किया जा सकता है, लेकिन
-            गिफ्ट कोड केवल <strong>रविवार</strong> को उसी रिडीम कार्ड में
-            दिखेगा।
+            रिडीम <strong>सोमवार से शनिवार</strong> तक करें; गिफ्ट कोड एडमिन के
+            विकल्प (अभी से, केवल रविवार, या आज से रविवार तक) के अनुसार इसी कार्ड
+            में दिखेगा।
           </p>
 
           {statusMsg && (
@@ -231,7 +231,6 @@ export default function RewardsPage() {
           )}
         </section>
 
-        {/* रिडीम किए गए कार्ड्स — कोड रविवार को इसी कार्ड के अंदर दिखेगा */}
         <section className="eye-safe-card space-y-4 p-6">
           <div className="flex items-center gap-2 text-lg font-black text-stone-900">
             <KeyRound className="h-5 w-5 text-teal-700" />
@@ -244,35 +243,38 @@ export default function RewardsPage() {
             </p>
           ) : (
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {state.redemptions.map((item) => (
-                <PlayRechargeCardShell
-                  key={item.id}
-                  rewardLabel={item.rewardValue}
-                >
-                  <div className="flex flex-col items-center text-center space-y-2.5">
-                    <GooglePlayTriangleSvg className="h-14 w-14" />
+              {state.redemptions.map((item) => {
+                const codeVisible = canViewRedemptionCode(item, currentDate);
+                const mode = item.codeVisibilityMode || "sunday";
 
-                    <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-black">
-                      <span className="rounded-lg bg-stone-100 px-2.5 py-1 text-stone-800">
-                        {item.coinsSpent} सिक्के
-                      </span>
-                      <span className="rounded-lg bg-amber-100 px-2.5 py-1 text-amber-900">
-                        {item.status}
-                      </span>
-                    </div>
+                return (
+                  <PlayRechargeCardShell
+                    key={item.id}
+                    rewardLabel={item.rewardValue}
+                  >
+                    <div className="flex flex-col items-center text-center space-y-2.5">
+                      <GooglePlayTriangleSvg className="h-14 w-14" />
 
-                    <p className="text-[11px] font-bold text-stone-500">
-                      {item.date}
-                    </p>
+                      <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-black">
+                        <span className="rounded-lg bg-stone-100 px-2.5 py-1 text-stone-800">
+                          {item.coinsSpent} सिक्के
+                        </span>
+                        <span className="rounded-lg bg-amber-100 px-2.5 py-1 text-amber-900">
+                          {item.status}
+                        </span>
+                      </div>
 
-                    {item.delayNotice && (
-                      <p className="rounded-lg bg-rose-50 px-3 py-1.5 text-xs font-extrabold text-rose-800">
-                        {item.delayNotice}
+                      <p className="text-[11px] font-bold text-stone-500">
+                        {item.date}
                       </p>
-                    )}
 
-                    {sundayCodeVisible ? (
-                      item.giftCode ? (
+                      {item.delayNotice && (
+                        <p className="rounded-lg bg-rose-50 px-3 py-1.5 text-xs font-extrabold text-rose-800">
+                          {item.delayNotice}
+                        </p>
+                      )}
+
+                      {codeVisible && item.giftCode ? (
                         <div className="w-full rounded-xl border border-emerald-400 bg-emerald-50 px-3 py-2.5">
                           <div className="text-[11px] font-extrabold text-emerald-800">
                             आपका रिडीम कोड
@@ -296,24 +298,25 @@ export default function RewardsPage() {
                           </div>
                         </div>
                       ) : (
-                        <div className="w-full rounded-xl bg-stone-100 px-3 py-2 text-xs font-extrabold text-stone-700">
-                          आज रविवार है — एडमिन कोड डालने का इंतज़ार है।
+                        <div className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-stone-100 px-3 py-2 text-xs font-extrabold text-stone-700">
+                          <Clock className="h-3.5 w-3.5 shrink-0 text-amber-700" />
+                          <span>
+                            {!item.giftCode
+                              ? "एडमिन द्वारा कोड डालने का इंतज़ार है।"
+                              : mode === "today_to_sunday"
+                              ? "यह कोड केवल आज से रविवार तक दिखने के लिए निर्धारित था (अवधि समाप्त या शुरू नहीं हुई)।"
+                              : "कोड केवल रविवार को इसी कार्ड में दिखेगा।"}
+                          </span>
                         </div>
-                      )
-                    ) : (
-                      <div className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-stone-100 px-3 py-2 text-xs font-extrabold text-stone-700">
-                        <Clock className="h-3.5 w-3.5 shrink-0 text-amber-700" />
-                        <span>कोड रविवार को इसी कार्ड में दिखेगा।</span>
-                      </div>
-                    )}
-                  </div>
-                </PlayRechargeCardShell>
-              ))}
+                      )}
+                    </div>
+                  </PlayRechargeCardShell>
+                );
+              })}
             </div>
           )}
         </section>
 
-        {/* उपलब्ध Google Play कार्ड्स */}
         <section className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {REWARD_TIERS.map((tier) => {
             const enoughCoins = state.totalCoins >= tier.coins;

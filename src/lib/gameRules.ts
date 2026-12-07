@@ -8,6 +8,8 @@ export type SubjectSlug =
 
 export type TierNumber = 1 | 2 | 3 | 4;
 
+export type CodeVisibilityMode = "now" | "sunday" | "today_to_sunday";
+
 export interface SubjectMeta {
   slug: SubjectSlug;
   title: string;
@@ -58,6 +60,9 @@ export interface RedemptionItem {
   date: string;
   weekKey?: string;
   giftCode?: string;
+  codeVisibilityMode?: CodeVisibilityMode;
+  codeRevealFromMs?: number;
+  codeRevealUntilMs?: number;
   delayDays?: number;
   delayNotice?: string;
 }
@@ -90,7 +95,6 @@ export interface LocalPlayerState {
   readonly tierUnlockThresholdPct: 90;
   readonly questionsPerTier: 50;
   readonly redeemBlockedOnSunday: true;
-  readonly codeRevealedOnlyOnSunday: true;
   readonly maxRedeemsPerWeek: 1;
   minSubjectsPerDay: number;
   todayDate: string;
@@ -189,7 +193,45 @@ export function isRedemptionDayAllowed(now: Date = new Date()): boolean {
   return now.getDay() !== 0;
 }
 
-export function canViewGiftCodeToday(now: Date = new Date()): boolean {
+export function getUpcomingSundayEndMs(fromDate: Date = new Date()): number {
+  const day = fromDate.getDay();
+  const daysUntilSunday = day === 0 ? 0 : 7 - day;
+  const endOfSunday = new Date(
+    fromDate.getFullYear(),
+    fromDate.getMonth(),
+    fromDate.getDate() + daysUntilSunday,
+    23,
+    59,
+    59,
+    999
+  );
+  return endOfSunday.getTime();
+}
+
+export function canViewRedemptionCode(
+  item: RedemptionItem,
+  now: Date = new Date()
+): boolean {
+  if (!item.giftCode) return false;
+  const mode: CodeVisibilityMode = item.codeVisibilityMode || "sunday";
+  const nowMs = now.getTime();
+
+  if (mode === "now") {
+    const startMs =
+      typeof item.codeRevealFromMs === "number" ? item.codeRevealFromMs : 0;
+    return nowMs >= startMs;
+  }
+
+  if (mode === "today_to_sunday") {
+    const startMs =
+      typeof item.codeRevealFromMs === "number" ? item.codeRevealFromMs : nowMs;
+    const endMs =
+      typeof item.codeRevealUntilMs === "number"
+        ? item.codeRevealUntilMs
+        : getUpcomingSundayEndMs(now);
+    return nowMs >= startMs && nowMs <= endMs;
+  }
+
   return now.getDay() === 0;
 }
 
@@ -258,7 +300,6 @@ export function getDefaultState(): LocalPlayerState {
     tierUnlockThresholdPct: 90,
     questionsPerTier: 50,
     redeemBlockedOnSunday: true,
-    codeRevealedOnlyOnSunday: true,
     maxRedeemsPerWeek: 1,
     minSubjectsPerDay: 3,
     todayDate: today,
@@ -367,7 +408,6 @@ export function loadPlayerState(): LocalPlayerState {
       tierUnlockThresholdPct: 90,
       questionsPerTier: 50,
       redeemBlockedOnSunday: true,
-      codeRevealedOnlyOnSunday: true,
       maxRedeemsPerWeek: 1,
       minSubjectsPerDay: Math.max(1, Number(parsed.minSubjectsPerDay) || 3),
       todayDate: today,
@@ -410,7 +450,6 @@ export function savePlayerState(state: LocalPlayerState): void {
     tierUnlockThresholdPct: 90,
     questionsPerTier: 50,
     redeemBlockedOnSunday: true,
-    codeRevealedOnlyOnSunday: true,
     maxRedeemsPerWeek: 1,
   };
   window.localStorage.setItem("class6_quest_state_v2", JSON.stringify(payload));

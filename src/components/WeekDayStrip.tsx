@@ -4,11 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { CalendarDays, Clock, Gift } from "lucide-react";
 import { HindiAksharMark } from "@/components/TopHud";
-import {
-  canViewGiftCodeToday,
-  isRedemptionDayAllowed,
-  isSundayToday,
-} from "@/lib/gameRules";
+import { isRedemptionDayAllowed, isSundayToday } from "@/lib/gameRules";
 
 const DAYS_SUN_TO_SAT = [
   { dayIndex: 0, short: "रवि", full: "रविवार" },
@@ -40,11 +36,14 @@ export function WeekDayStrip() {
   const todayIndex = now.getDay();
   const isSunday = isSundayToday(now);
   const redeemAllowed = isRedemptionDayAllowed(now);
-  const codeVisibleToday = canViewGiftCodeToday(now);
 
   return (
     <section
-      className={isSunday ? "sunday-excited-card p-5 sm:p-6" : "eye-safe-card p-5 sm:p-6"}
+      className={
+        isSunday
+          ? "sunday-excited-card p-5 sm:p-6"
+          : "eye-safe-card p-5 sm:p-6"
+      }
     >
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="space-y-1.5">
@@ -57,8 +56,8 @@ export function WeekDayStrip() {
               )}
               <span>
                 {isSunday
-                  ? "रविवार: गिफ्ट कोड देखने का दिन"
-                  : "सोम–शनि रिडीम • रविवार को कोड"}
+                  ? "रविवार: गिफ्ट कोड दिन"
+                  : "सोम–शनि रिडीम • कस्टम कोड समय"}
               </span>
             </span>
 
@@ -67,9 +66,7 @@ export function WeekDayStrip() {
               <span>
                 {redeemAllowed
                   ? "आज रिडीम अनुरोध खुला है"
-                  : codeVisibleToday
-                  ? "आज गिफ्ट कोड उपलब्ध है"
-                  : "नियम सक्रिय"}
+                  : "आज रविवार है: नया रिडीम बंद"}
               </span>
             </span>
           </div>
@@ -78,8 +75,8 @@ export function WeekDayStrip() {
             साप्ताहिक रिडीम और कोड शेड्यूल
           </h2>
           <p className="text-xs sm:text-sm font-bold text-stone-700">
-            सोमवार से शनिवार तक गिफ्ट कार्ड रिडीम करें; कोड रविवार को उसी रिडीम
-            कार्ड में दिखेगा।
+            सोमवार से शनिवार तक गिफ्ट कार्ड रिडीम करें; कोड एडमिन के विकल्प (अभी
+            से, रविवार, या आज से रविवार तक) के अनुसार कार्ड में दिखेगा।
           </p>
         </div>
 
@@ -109,7 +106,7 @@ export function WeekDayStrip() {
             >
               <div className="text-xs font-black">{d.short}</div>
               <div className="mt-0.5 text-[10px] font-bold opacity-85">
-                {isSun ? "कोड दिन" : "रिडीम"}
+                {isSun ? "रविवार" : "रिडीम"}
               </div>
             </div>
           );
