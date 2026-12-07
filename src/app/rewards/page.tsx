@@ -1,19 +1,20 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Calendar, CheckCircle2, Clock } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { Calendar, CheckCircle2, Clock, Gift, KeyRound, Lock } from "lucide-react";
 import { TopHud } from "@/components/TopHud";
-import { WeekDayStrip } from "@/components/WeekDayStrip";
-import { PlayStoreGiftCard } from "@/components/PlayStoreGiftCard";
 import { LoginGate } from "@/components/LoginGate";
-import { isPlayerLoggedIn, syncAccountProgress } from "@/lib/auth";
+import { isPlayerLoggedIn, loginPlayerAsync, syncAccountProgress } from "@/lib/auth";
 import {
   LocalPlayerState,
   REWARD_TIERS,
+  RedemptionItem,
   RewardTier,
+  canViewGiftCodeToday,
   getCurrentWeekKey,
+  getTodayKey,
   hasRedeemedThisWeek,
-  isSundayRedeemWindowOpen,
+  isRedemptionDayAllowed,
   loadPlayerState,
 } from "@/lib/gameRules";
 
@@ -21,15 +22,40 @@ export default function RewardsPage() {
   const [ready, setReady] = useState(false);
   const [loggedIn, setLoggedIn] = useState(false);
   const [state, setState] = useState<LocalPlayerState | null>(null);
-  const [message, setMessage] = useState("");
+  const [now, setNow] = useState<Date | null>(null);
+  const [statusMsg, setStatusMsg] = useState("");
+  const [celebratingId, setCelebratingId] = useState<string | null>(null);
 
   useEffect(() => {
-    const authed = isPlayerLoggedIn();
-    setLoggedIn(authed);
-    if (authed) {
-      setState(loadPlayerState());
+    let active = true;
+
+    async function init() {
+      const authed = isPlayerLoggedIn();
+      if (!active) return;
+      setLoggedIn(authed);
+
+      if (authed) {
+        const localFirst = loadPlayerState();
+        setState(localFirst);
+        const synced = await loginPlayerAsync();
+        if (active) {
+          setState(synced);
+        }
+      }
+
+      if (active) {
+        setNow(new Date());
+        setReady(true);
+      }
     }
-    setReady(true);
+
+    void init();
+
+    const timer = setInterval(() => setNow(new Date()), 1000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
   }, []);
 
   if (!ready) return null;
@@ -37,182 +63,233 @@ export default function RewardsPage() {
   if (!loggedIn || !state) {
     return (
       <LoginGate
-        onSuccess={(loggedState) => {
+        onSuccess={async (loggedState) => {
           setState(loggedState);
           setLoggedIn(true);
+          const synced = await loginPlayerAsync();
+          setState(synced);
         }}
       />
     );
   }
 
-  const isWindowOpen = isSundayRedeemWindowOpen(new Date());
+  const currentDate = now ?? new Date();
+  const canRedeemToday = isRedemptionDayAllowed(currentDate);
+  const sundayCodeVisible = canViewGiftCodeToday(currentDate);
   const alreadyRedeemedWeek = hasRedeemedThisWeek(state);
-  const hasEnoughSubjects =
-    state.subjectsPlayedToday.length >= state.minSubjectsPerDay;
 
-  function claimTier(tier: RewardTier) {
+  function handleRedeem(tier: RewardTier) {
     if (!state) return;
-    if (!isSundayRedeemWindowOpen(new Date())) {
-      setMessage(
-        "इनाम सिर्फ़ रविवार को सुबह 7:00 AM से रात 10:00 PM के बीच ही रिडीम होगा!"
-      );
-      return;
-    }
-    if (alreadyRedeemedWeek) {
-      setMessage(
-        "इस हफ्ते का 1 इनाम पहले ही लिया जा चुका है। अगले रविवार आएँ!"
-      );
-      return;
-    }
-    if (state.totalCoins < tier.coins) {
-      setMessage(`इस इनाम के लिए ${tier.coins} सिक्के चाहिए।`);
-      return;
-    }
-    if (!hasEnoughSubjects) {
-      setMessage(
-        `इनाम लेने से पहले आज कम से कम ${state.minSubjectsPerDay} विषय खेलें।`
+
+    if (!isRedemptionDayAllowed(new Date())) {
+      setStatusMsg(
+        "रविवार को नया रिडीम अनुरोध नहीं किया जा सकता। रिडीम सोमवार से शनिवार तक करें, और कोड रविवार को मिलेगा।"
       );
       return;
     }
 
+    if (hasRedeemedThisWeek(state)) {
+      setStatusMsg(
+        "इस सप्ताह का रिडीम अनुरोध पहले ही किया जा चुका है (सप्ताह में 1 रिडीम मान्य)।"
+      );
+      return;
+    }
+
+    if (state.totalCoins < tier.coins) {
+      setStatusMsg(
+        `इस कार्ड के लिए ${tier.coins} सिक्के चाहिए। आपके पास अभी ${state.totalCoins} सिक्के हैं।`
+      );
+      return;
+    }
+
+    const nowMs = Date.now();
+    const newRedemption: RedemptionItem = {
+      id: `${nowMs}`,
+      tierLabel: `${tier.rewardLabel} गिफ्ट कार्ड`,
+      coinsSpent: tier.coins,
+      rewardValue: tier.rewardLabel,
+      status: "pending_approval",
+      date: new Date(nowMs).toLocaleString("hi-IN"),
+      weekKey: getCurrentWeekKey(new Date(nowMs)),
+    };
+
+    const nextCoins = Math.max(0, state.totalCoins - tier.coins);
     const updated: LocalPlayerState = {
       ...state,
-      totalCoins: state.totalCoins - tier.coins,
-      redemptions: [
+      totalCoins: nextCoins,
+      redemptions: [newRedemption, ...state.redemptions],
+      activityHistory: [
         {
-          id: `${Date.now()}`,
-          tierLabel: tier.rewardLabel,
-          coinsSpent: tier.coins,
-          rewardValue: tier.rewardLabel,
-          status: "pending_approval",
-          date: new Date().toLocaleString("hi-IN"),
-          weekKey: getCurrentWeekKey(),
+          id: `${nowMs}-redeem`,
+          summary: `रिडीम अनुरोध दर्ज (${tier.rewardLabel} • -${tier.coins} सिक्के)`,
+          coinDelta: -tier.coins,
+          dateTime: new Date(nowMs).toLocaleString("hi-IN"),
+          dateKey: getTodayKey(new Date(nowMs)),
         },
-        ...state.redemptions,
+        ...(state.activityHistory || []),
       ],
     };
 
     setState(updated);
-    syncAccountProgress(updated);
-    setMessage(
-      `${tier.rewardLabel} (${tier.coins} सिक्के) का अनुरोध भेज दिया गया है!`
+    setCelebratingId(tier.id);
+    setTimeout(() => setCelebratingId(null), 800);
+    setStatusMsg(
+      `${tier.rewardLabel} कार्ड के लिए ${tier.coins} सिक्के कट गए हैं। गिफ्ट कोड रविवार को इसी रिडीम कार्ड में दिखेगा।`
     );
+    syncAccountProgress(updated);
   }
 
   return (
     <div className="eye-safe-bg min-h-screen text-stone-900">
       <TopHud state={state} />
 
-      <main className="mx-auto max-w-5xl space-y-6 px-4 py-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-black text-stone-900">इनाम बॉक्स</h1>
-            <p className="text-sm font-bold text-stone-600">
-              तुम्हारे सिक्के: <strong>{state.totalCoins}</strong> • नियम:{" "}
-              <strong>रविवार 7 AM – 10 PM, हफ्ते में 1 बार</strong>
-            </p>
-          </div>
-
-          <div
-            className={`btn-3d-rich inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-black ${
-              isWindowOpen && !alreadyRedeemedWeek
-                ? "btn-emerald-3d"
-                : "bg-amber-200/90 text-amber-950"
-            }`}
-          >
-            <Calendar className="h-4 w-4" />
-            <span>
-              {!isWindowOpen
-                ? "रविवार 7 AM – 10 PM को खुलेगा"
-                : alreadyRedeemedWeek
-                ? "इस हफ्ते का 1 इनाम पूरा हो गया"
-                : "इनाम रिडीम खुला है!"}
+      <main className="mx-auto max-w-6xl space-y-7 px-4 py-6">
+        <section className="eye-safe-card p-6 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-xl bg-amber-200 px-3 py-1 text-xs font-black text-amber-950">
+              <Gift className="h-4 w-4 text-amber-800" />
+              <span>रिवॉर्ड स्टोर • कस्टम सिक्का दर</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-xl bg-teal-200 px-3 py-1 text-xs font-black text-teal-950">
+              <Calendar className="h-3.5 w-3.5 text-teal-800" />
+              <span>
+                {canRedeemToday
+                  ? "आज रिडीम खुला है (रविवार को कोड दिखेगा)"
+                  : "आज रविवार है: नया रिडीम बंद, कोड देखने का दिन"}
+              </span>
             </span>
           </div>
-        </div>
 
-        <WeekDayStrip />
+          <h1 className="text-2xl font-black text-stone-900">
+            गिफ्ट कार्ड रिडीम करें
+          </h1>
+          <p className="text-xs sm:text-sm font-bold text-stone-600">
+            रिडीम <strong>सोमवार से शनिवार</strong> तक किया जा सकता है, लेकिन
+            गिफ्ट कोड केवल <strong>रविवार</strong> को उसी रिडीम कार्ड में
+            दिखेगा।
+          </p>
 
-        {message && (
-          <div className="eye-safe-card bg-[#f3ead6] p-4 text-sm font-black text-stone-900">
-            {message}
+          {statusMsg && (
+            <div className="rounded-xl border border-teal-400 bg-teal-100/90 px-4 py-2.5 text-xs sm:text-sm font-black text-teal-950">
+              {statusMsg}
+            </div>
+          )}
+        </section>
+
+        <section className="eye-safe-card space-y-4 p-6">
+          <div className="flex items-center gap-2 text-lg font-black text-stone-900">
+            <KeyRound className="h-5 w-5 text-teal-700" />
+            <h2>आपके रिडीम कार्ड्स</h2>
           </div>
-        )}
 
-        <div className="grid gap-6 sm:grid-cols-2">
-          {REWARD_TIERS.map((tier) => {
-            const canClaim =
-              isWindowOpen &&
-              !alreadyRedeemedWeek &&
-              state.totalCoins >= tier.coins &&
-              hasEnoughSubjects;
-
-            const buttonLabel = !isWindowOpen
-              ? "रविवार 7 AM – 10 PM में खुलेगा"
-              : alreadyRedeemedWeek
-              ? "हफ्ते की सीमा पूरी (1/1)"
-              : state.totalCoins >= tier.coins
-              ? hasEnoughSubjects
-                ? "इनाम माँगें"
-                : `आज ${state.minSubjectsPerDay} विषय खेलें`
-              : `${tier.coins - state.totalCoins} सिक्के और चाहिए`;
-
-            return (
-              <PlayStoreGiftCard
-                key={tier.id}
-                coins={tier.coins}
-                rewardLabel={tier.rewardLabel}
-                minDaysAtCap={tier.minDaysAtCap}
-                canClaim={canClaim}
-                buttonLabel={buttonLabel}
-                onClaim={() => claimTier(tier)}
-              />
-            );
-          })}
-        </div>
-
-        {state.redemptions.length > 0 && (
-          <section className="eye-safe-card p-5 space-y-3">
-            <h2 className="text-lg font-black text-stone-900">
-              तुम्हारे इनाम अनुरोध
-            </h2>
-            <div className="space-y-2.5">
+          {state.redemptions.length === 0 ? (
+            <p className="text-sm font-bold text-stone-600">
+              अभी कोई रिडीम कार्ड नहीं बनाया गया है।
+            </p>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2">
               {state.redemptions.map((item) => (
                 <div
                   key={item.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#e3dfd3] px-4 py-3 text-xs sm:text-sm font-black text-stone-900"
+                  className="rounded-2xl border border-stone-300 bg-[#e6e2d6] p-4 space-y-2.5"
                 >
-                  <div>
-                    <span>{item.tierLabel} गिफ्ट कार्ड</span>
-                    <span className="ml-2 text-stone-600">
-                      ({item.coinsSpent} सिक्के • {item.date})
+                  <div className="flex items-center justify-between gap-2 text-xs sm:text-sm font-black">
+                    <span>
+                      {item.tierLabel} ({item.coinsSpent} सिक्के)
+                    </span>
+                    <span className="rounded-lg bg-amber-200 px-2.5 py-1 text-xs font-black text-amber-950">
+                      {item.status}
                     </span>
                   </div>
 
-                  <span
-                    className={`inline-flex items-center gap-1 rounded-xl px-3 py-1 text-xs font-black ${
-                      item.status === "approved"
-                        ? "bg-emerald-200 text-emerald-950"
-                        : "bg-amber-200 text-amber-950"
-                    }`}
-                  >
-                    {item.status === "approved" ? (
-                      <>
-                        <CheckCircle2 className="h-3.5 w-3.5" />
-                        <span>मंजूर हो गया</span>
-                      </>
+                  <p className="text-xs font-bold text-stone-600">
+                    दिनांक: {item.date}
+                  </p>
+
+                  {item.delayNotice && (
+                    <p className="text-xs font-extrabold text-rose-800">
+                      {item.delayNotice}
+                    </p>
+                  )}
+
+                  {sundayCodeVisible ? (
+                    item.giftCode ? (
+                      <div className="rounded-xl border border-emerald-500 bg-emerald-100 px-3.5 py-2 text-xs sm:text-sm font-black text-emerald-950">
+                        गिफ्ट कोड:{" "}
+                        <span className="select-all">{item.giftCode}</span>
+                      </div>
                     ) : (
-                      <>
-                        <Clock className="h-3.5 w-3.5" />
-                        <span>मंजूरी बाकी है</span>
-                      </>
-                    )}
-                  </span>
+                      <div className="rounded-xl bg-[#dcd7cb] px-3.5 py-2 text-xs font-extrabold text-stone-700">
+                        आज रविवार है — एडमिन द्वारा कोड डालने का इंतज़ार है।
+                      </div>
+                    )
+                  ) : (
+                    <div className="inline-flex items-center gap-1.5 rounded-xl bg-[#dcd7cb] px-3.5 py-2 text-xs font-extrabold text-stone-700">
+                      <Clock className="h-3.5 w-3.5 text-amber-700" />
+                      <span>गिफ्ट कोड केवल रविवार को इसी कार्ड में दिखेगा।</span>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
-          </section>
-        )}
+          )}
+        </section>
+
+        <section className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          {REWARD_TIERS.map((tier) => {
+            const enoughCoins = state.totalCoins >= tier.coins;
+            const disabled =
+              !canRedeemToday || alreadyRedeemedWeek || !enoughCoins;
+
+            return (
+              <div
+                key={tier.id}
+                className={`giftcard-metallic flex flex-col justify-between p-5 ${
+                  celebratingId === tier.id ? "coin-3d-celebrate" : ""
+                }`}
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="rounded-xl bg-teal-200/90 px-3 py-1 text-xs font-black text-teal-950">
+                      {tier.rewardLabel} गिफ्ट कार्ड
+                    </span>
+                    {!canRedeemToday || alreadyRedeemedWeek || !enoughCoins ? (
+                      <Lock className="h-4 w-4 text-stone-600" />
+                    ) : (
+                      <CheckCircle2 className="h-4 w-4 text-emerald-700" />
+                    )}
+                  </div>
+
+                  <div className="mt-4 text-2xl font-black text-stone-900">
+                    {tier.coins} सिक्के
+                  </div>
+                  <p className="mt-1 text-xs font-bold text-stone-600">
+                    वैल्यू: {tier.rewardLabel}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => handleRedeem(tier)}
+                  className={`btn-3d-rich mt-5 w-full py-2.5 text-xs sm:text-sm font-black ${
+                    disabled
+                      ? "cursor-not-allowed bg-stone-300 text-stone-600"
+                      : "btn-indigo-3d"
+                  }`}
+                >
+                  {!canRedeemToday
+                    ? "रविवार को रिडीम बंद"
+                    : alreadyRedeemedWeek
+                    ? "इस सप्ताह रिडीम हो चुका"
+                    : !enoughCoins
+                    ? "सिक्के कम हैं"
+                    : "अभी रिडीम करें"}
+                </button>
+              </div>
+            );
+          })}
+        </section>
       </main>
     </div>
   );

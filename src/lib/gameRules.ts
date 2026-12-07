@@ -32,6 +32,7 @@ export interface McqItem {
 
 export interface RewardTier {
   id: string;
+  rupees: number;
   coins: number;
   rewardLabel: string;
   minDaysAtCap: number;
@@ -88,9 +89,8 @@ export interface LocalPlayerState {
   readonly dailyQuestionsPerSubject: 5;
   readonly tierUnlockThresholdPct: 90;
   readonly questionsPerTier: 50;
-  readonly redeemOnlyOnSunday: true;
-  readonly redeemStartHour: 7;
-  readonly redeemEndHour: 22;
+  readonly redeemBlockedOnSunday: true;
+  readonly codeRevealedOnlyOnSunday: true;
   readonly maxRedeemsPerWeek: 1;
   minSubjectsPerDay: number;
   todayDate: string;
@@ -164,14 +164,14 @@ export const TIER_INFO: Record<
 };
 
 export const REWARD_TIERS: RewardTier[] = [
-  { id: "r10", coins: 50, rewardLabel: "₹10", minDaysAtCap: 1 },
-  { id: "r30", coins: 120, rewardLabel: "₹30", minDaysAtCap: 2 },
-  { id: "r50", coins: 180, rewardLabel: "₹50", minDaysAtCap: 3 },
-  { id: "r100", coins: 300, rewardLabel: "₹100", minDaysAtCap: 5 },
-  { id: "r160", coins: 450, rewardLabel: "₹160", minDaysAtCap: 8 },
-  { id: "r200", coins: 600, rewardLabel: "₹200", minDaysAtCap: 10 },
-  { id: "r500", coins: 1200, rewardLabel: "₹500", minDaysAtCap: 20 },
-  { id: "r800", coins: 1800, rewardLabel: "₹800", minDaysAtCap: 30 },
+  { id: "r10", rupees: 10, coins: 50, rewardLabel: "₹10", minDaysAtCap: 1 },
+  { id: "r30", rupees: 30, coins: 140, rewardLabel: "₹30", minDaysAtCap: 2 },
+  { id: "r50", rupees: 50, coins: 230, rewardLabel: "₹50", minDaysAtCap: 3 },
+  { id: "r100", rupees: 100, coins: 460, rewardLabel: "₹100", minDaysAtCap: 5 },
+  { id: "r160", rupees: 160, coins: 750, rewardLabel: "₹160", minDaysAtCap: 8 },
+  { id: "r200", rupees: 200, coins: 930, rewardLabel: "₹200", minDaysAtCap: 10 },
+  { id: "r500", rupees: 500, coins: 2400, rewardLabel: "₹500", minDaysAtCap: 20 },
+  { id: "r800", rupees: 800, coins: 3500, rewardLabel: "₹800", minDaysAtCap: 30 },
 ];
 
 export function getTodayKey(now: Date = new Date()): string {
@@ -185,14 +185,12 @@ export function isSundayToday(now: Date = new Date()): boolean {
   return now.getDay() === 0;
 }
 
-export function isSundayRedeemWindowOpen(now: Date = new Date()): boolean {
-  if (now.getDay() !== 0) return false;
-  const minutesSinceMidnight = now.getHours() * 60 + now.getMinutes();
-  const startMinutes = 7 * 60;
-  const endMinutes = 22 * 60;
-  return (
-    minutesSinceMidnight >= startMinutes && minutesSinceMidnight <= endMinutes
-  );
+export function isRedemptionDayAllowed(now: Date = new Date()): boolean {
+  return now.getDay() !== 0;
+}
+
+export function canViewGiftCodeToday(now: Date = new Date()): boolean {
+  return now.getDay() === 0;
 }
 
 export function getCurrentWeekKey(now: Date = new Date()): string {
@@ -259,9 +257,8 @@ export function getDefaultState(): LocalPlayerState {
     dailyQuestionsPerSubject: 5,
     tierUnlockThresholdPct: 90,
     questionsPerTier: 50,
-    redeemOnlyOnSunday: true,
-    redeemStartHour: 7,
-    redeemEndHour: 22,
+    redeemBlockedOnSunday: true,
+    codeRevealedOnlyOnSunday: true,
     maxRedeemsPerWeek: 1,
     minSubjectsPerDay: 3,
     todayDate: today,
@@ -369,9 +366,8 @@ export function loadPlayerState(): LocalPlayerState {
       dailyQuestionsPerSubject: 5,
       tierUnlockThresholdPct: 90,
       questionsPerTier: 50,
-      redeemOnlyOnSunday: true,
-      redeemStartHour: 7,
-      redeemEndHour: 22,
+      redeemBlockedOnSunday: true,
+      codeRevealedOnlyOnSunday: true,
       maxRedeemsPerWeek: 1,
       minSubjectsPerDay: Math.max(1, Number(parsed.minSubjectsPerDay) || 3),
       todayDate: today,
@@ -413,9 +409,8 @@ export function savePlayerState(state: LocalPlayerState): void {
     dailyQuestionsPerSubject: 5,
     tierUnlockThresholdPct: 90,
     questionsPerTier: 50,
-    redeemOnlyOnSunday: true,
-    redeemStartHour: 7,
-    redeemEndHour: 22,
+    redeemBlockedOnSunday: true,
+    codeRevealedOnlyOnSunday: true,
     maxRedeemsPerWeek: 1,
   };
   window.localStorage.setItem("class6_quest_state_v2", JSON.stringify(payload));
