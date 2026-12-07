@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Calendar, CheckCircle2, Clock, Gift, KeyRound, Lock } from "lucide-react";
+import { Calendar, CheckCircle2, Clock, Copy, Gift, KeyRound, Lock } from "lucide-react";
 import { TopHud } from "@/components/TopHud";
 import { LoginGate } from "@/components/LoginGate";
 import { isPlayerLoggedIn, loginPlayerAsync, syncAccountProgress } from "@/lib/auth";
@@ -18,6 +18,52 @@ import {
   loadPlayerState,
 } from "@/lib/gameRules";
 
+function GooglePlayTriangleSvg({ className = "h-16 w-16" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 100 112" className={className} aria-hidden="true">
+      <polygon points="10,6 68,56 10,56" fill="#00D2FF" />
+      <polygon points="10,6 88,50 68,56" fill="#00E676" />
+      <polygon points="68,56 88,50 88,62 68,56" fill="#FFC400" />
+      <polygon points="10,56 68,56 88,62 10,106" fill="#FF1744" />
+    </svg>
+  );
+}
+
+function PlayRechargeCardShell({
+  rewardLabel,
+  children,
+}: {
+  rewardLabel: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="overflow-hidden rounded-3xl border border-stone-200 bg-white shadow-md">
+      <div
+        className="relative px-4 pt-3 pb-5 text-center text-white"
+        style={{
+          background:
+            "linear-gradient(125deg, #00b4f0 0%, #00d28c 48%, #f5b700 80%, #f04438 100%)",
+        }}
+      >
+        <div className="mx-auto mb-2 flex h-5 w-14 items-center justify-center rounded-full bg-white/95 shadow-inner">
+          <div className="h-2.5 w-8 rounded-full bg-stone-200" />
+        </div>
+        <div className="text-xs font-extrabold tracking-wide drop-shadow-sm">
+          Recharge
+        </div>
+        <div className="mt-0.5 text-lg font-black leading-tight drop-shadow-sm">
+          Google Play
+        </div>
+        <div className="mt-1 text-2xl font-black tracking-tight drop-shadow-sm">
+          {rewardLabel}
+        </div>
+      </div>
+
+      <div className="bg-white p-4 text-stone-900">{children}</div>
+    </div>
+  );
+}
+
 export default function RewardsPage() {
   const [ready, setReady] = useState(false);
   const [loggedIn, setLoggedIn] = useState(false);
@@ -25,6 +71,7 @@ export default function RewardsPage() {
   const [now, setNow] = useState<Date | null>(null);
   const [statusMsg, setStatusMsg] = useState("");
   const [celebratingId, setCelebratingId] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -105,7 +152,7 @@ export default function RewardsPage() {
     const nowMs = Date.now();
     const newRedemption: RedemptionItem = {
       id: `${nowMs}`,
-      tierLabel: `${tier.rewardLabel} गिफ्ट कार्ड`,
+      tierLabel: `${tier.rewardLabel} Google Play कार्ड`,
       coinsSpent: tier.coins,
       rewardValue: tier.rewardLabel,
       status: "pending_approval",
@@ -139,6 +186,14 @@ export default function RewardsPage() {
     syncAccountProgress(updated);
   }
 
+  function handleCopyCode(id: string, code: string) {
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      void navigator.clipboard.writeText(code);
+    }
+    setCopiedId(id);
+    setTimeout(() => setCopiedId(null), 1500);
+  }
+
   return (
     <div className="eye-safe-bg min-h-screen text-stone-900">
       <TopHud state={state} />
@@ -148,7 +203,7 @@ export default function RewardsPage() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-xl bg-amber-200 px-3 py-1 text-xs font-black text-amber-950">
               <Gift className="h-4 w-4 text-amber-800" />
-              <span>रिवॉर्ड स्टोर • कस्टम सिक्का दर</span>
+              <span>Google Play रिवॉर्ड स्टोर • कस्टम सिक्का दर</span>
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-xl bg-teal-200 px-3 py-1 text-xs font-black text-teal-950">
               <Calendar className="h-3.5 w-3.5 text-teal-800" />
@@ -161,7 +216,7 @@ export default function RewardsPage() {
           </div>
 
           <h1 className="text-2xl font-black text-stone-900">
-            गिफ्ट कार्ड रिडीम करें
+            Google Play रिचार्ज कार्ड रिडीम करें
           </h1>
           <p className="text-xs sm:text-sm font-bold text-stone-600">
             रिडीम <strong>सोमवार से शनिवार</strong> तक किया जा सकता है, लेकिन
@@ -176,7 +231,7 @@ export default function RewardsPage() {
           )}
         </section>
 
-        {/* रिडीम किए गए गिफ्ट कार्ड्स (कोड केवल रविवार को उसी कार्ड में दिखेगा) */}
+        {/* रिडीम किए गए कार्ड्स — कोड रविवार को इसी कार्ड के अंदर दिखेगा */}
         <section className="eye-safe-card space-y-4 p-6">
           <div className="flex items-center gap-2 text-lg font-black text-stone-900">
             <KeyRound className="h-5 w-5 text-teal-700" />
@@ -188,65 +243,77 @@ export default function RewardsPage() {
               अभी कोई रिडीम कार्ड नहीं बनाया गया है।
             </p>
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {state.redemptions.map((item) => (
-                <div
+                <PlayRechargeCardShell
                   key={item.id}
-                  className="giftcard-metallic flex flex-col justify-between p-5 space-y-3"
+                  rewardLabel={item.rewardValue}
                 >
-                  <div className="flex items-center justify-between gap-2 border-b border-stone-300/80 pb-2.5">
-                    <span className="inline-flex items-center gap-1.5 rounded-lg bg-amber-300/90 px-3 py-1 text-xs font-black text-stone-950">
-                      <Gift className="h-3.5 w-3.5" />
-                      <span>{item.tierLabel}</span>
-                    </span>
-                    <span className="rounded-lg bg-teal-200/90 px-2.5 py-1 text-xs font-black text-teal-950">
-                      {item.status}
-                    </span>
-                  </div>
+                  <div className="flex flex-col items-center text-center space-y-2.5">
+                    <GooglePlayTriangleSvg className="h-14 w-14" />
 
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="text-2xl font-black text-stone-900">
-                      {item.rewardValue}
-                    </span>
-                    <span className="text-xs font-black text-stone-700">
-                      खर्च: {item.coinsSpent} सिक्के
-                    </span>
-                  </div>
-
-                  <p className="text-xs font-bold text-stone-600">
-                    दिनांक: {item.date}
-                  </p>
-
-                  {item.delayNotice && (
-                    <p className="text-xs font-extrabold text-rose-800">
-                      {item.delayNotice}
-                    </p>
-                  )}
-
-                  {sundayCodeVisible ? (
-                    item.giftCode ? (
-                      <div className="rounded-xl border border-emerald-500 bg-emerald-100 px-3.5 py-2 text-xs sm:text-sm font-black text-emerald-950">
-                        गिफ्ट कोड:{" "}
-                        <span className="select-all">{item.giftCode}</span>
-                      </div>
-                    ) : (
-                      <div className="rounded-xl bg-[#dcd7cb] px-3.5 py-2 text-xs font-extrabold text-stone-700">
-                        आज रविवार है — एडमिन द्वारा कोड डालने का इंतज़ार है।
-                      </div>
-                    )
-                  ) : (
-                    <div className="inline-flex items-center gap-1.5 rounded-xl bg-[#dcd7cb] px-3.5 py-2 text-xs font-extrabold text-stone-700">
-                      <Clock className="h-3.5 w-3.5 text-amber-700" />
-                      <span>गिफ्ट कोड केवल रविवार को इसी कार्ड में दिखेगा।</span>
+                    <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-black">
+                      <span className="rounded-lg bg-stone-100 px-2.5 py-1 text-stone-800">
+                        {item.coinsSpent} सिक्के
+                      </span>
+                      <span className="rounded-lg bg-amber-100 px-2.5 py-1 text-amber-900">
+                        {item.status}
+                      </span>
                     </div>
-                  )}
-                </div>
+
+                    <p className="text-[11px] font-bold text-stone-500">
+                      {item.date}
+                    </p>
+
+                    {item.delayNotice && (
+                      <p className="rounded-lg bg-rose-50 px-3 py-1.5 text-xs font-extrabold text-rose-800">
+                        {item.delayNotice}
+                      </p>
+                    )}
+
+                    {sundayCodeVisible ? (
+                      item.giftCode ? (
+                        <div className="w-full rounded-xl border border-emerald-400 bg-emerald-50 px-3 py-2.5">
+                          <div className="text-[11px] font-extrabold text-emerald-800">
+                            आपका रिडीम कोड
+                          </div>
+                          <div className="mt-1 flex items-center justify-center gap-2">
+                            <span className="select-all text-sm font-black tracking-wider text-emerald-950">
+                              {item.giftCode}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleCopyCode(item.id, item.giftCode!)
+                              }
+                              className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-black text-white"
+                            >
+                              <Copy className="h-3 w-3" />
+                              <span>
+                                {copiedId === item.id ? "कॉपी हुआ" : "कॉपी"}
+                              </span>
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="w-full rounded-xl bg-stone-100 px-3 py-2 text-xs font-extrabold text-stone-700">
+                          आज रविवार है — एडमिन कोड डालने का इंतज़ार है।
+                        </div>
+                      )
+                    ) : (
+                      <div className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-stone-100 px-3 py-2 text-xs font-extrabold text-stone-700">
+                        <Clock className="h-3.5 w-3.5 shrink-0 text-amber-700" />
+                        <span>कोड रविवार को इसी कार्ड में दिखेगा।</span>
+                      </div>
+                    )}
+                  </div>
+                </PlayRechargeCardShell>
               ))}
             </div>
           )}
         </section>
 
-        {/* उपलब्ध गिफ्ट कार्ड्स (मैटेलिक कार्ड डिज़ाइन) */}
+        {/* उपलब्ध Google Play कार्ड्स */}
         <section className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {REWARD_TIERS.map((tier) => {
             const enoughCoins = state.totalCoins >= tier.coins;
@@ -256,49 +323,45 @@ export default function RewardsPage() {
             return (
               <div
                 key={tier.id}
-                className={`giftcard-metallic flex flex-col justify-between p-5 ${
+                className={
                   celebratingId === tier.id ? "coin-3d-celebrate" : ""
-                }`}
+                }
               >
-                <div>
-                  <div className="flex items-center justify-between gap-2 border-b border-stone-300/80 pb-2.5">
-                    <span className="inline-flex items-center gap-1.5 rounded-lg bg-amber-300/90 px-3 py-1 text-xs font-black text-stone-950">
-                      <Gift className="h-3.5 w-3.5" />
-                      <span>{tier.rewardLabel} कार्ड</span>
-                    </span>
-                    {!canRedeemToday || alreadyRedeemedWeek || !enoughCoins ? (
-                      <Lock className="h-4 w-4 text-stone-600" />
-                    ) : (
-                      <CheckCircle2 className="h-4 w-4 text-emerald-700" />
-                    )}
-                  </div>
+                <PlayRechargeCardShell rewardLabel={tier.rewardLabel}>
+                  <div className="flex flex-col items-center text-center">
+                    <GooglePlayTriangleSvg className="h-14 w-14" />
 
-                  <div className="mt-4 text-2xl font-black text-stone-900">
-                    {tier.rewardLabel}
-                  </div>
-                  <p className="mt-1 text-sm font-black text-amber-800">
-                    {tier.coins} सिक्के
-                  </p>
-                </div>
+                    <div className="mt-2.5 inline-flex items-center gap-1.5 text-sm font-black text-amber-800">
+                      <span>{tier.coins} सिक्के</span>
+                      {!canRedeemToday ||
+                      alreadyRedeemedWeek ||
+                      !enoughCoins ? (
+                        <Lock className="h-3.5 w-3.5 text-stone-500" />
+                      ) : (
+                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700" />
+                      )}
+                    </div>
 
-                <button
-                  type="button"
-                  disabled={disabled}
-                  onClick={() => handleRedeem(tier)}
-                  className={`btn-3d-rich mt-5 w-full py-2.5 text-xs sm:text-sm font-black ${
-                    disabled
-                      ? "cursor-not-allowed bg-stone-300 text-stone-600"
-                      : "btn-indigo-3d"
-                  }`}
-                >
-                  {!canRedeemToday
-                    ? "रविवार को रिडीम बंद"
-                    : alreadyRedeemedWeek
-                    ? "इस सप्ताह रिडीम हो चुका"
-                    : !enoughCoins
-                    ? "सिक्के कम हैं"
-                    : "अभी रिडीम करें"}
-                </button>
+                    <button
+                      type="button"
+                      disabled={disabled}
+                      onClick={() => handleRedeem(tier)}
+                      className={`btn-3d-rich mt-4 w-full py-2.5 text-xs sm:text-sm font-black ${
+                        disabled
+                          ? "cursor-not-allowed bg-stone-300 text-stone-600"
+                          : "btn-indigo-3d"
+                      }`}
+                    >
+                      {!canRedeemToday
+                        ? "रविवार को रिडीम बंद"
+                        : alreadyRedeemedWeek
+                        ? "इस सप्ताह रिडीम हो चुका"
+                        : !enoughCoins
+                        ? "सिक्के कम हैं"
+                        : "अभी रिडीम करें"}
+                    </button>
+                  </div>
+                </PlayRechargeCardShell>
               </div>
             );
           })}
