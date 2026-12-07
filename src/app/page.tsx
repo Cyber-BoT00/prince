@@ -2,7 +2,15 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Calendar, Gift, Layers, Lock, Megaphone, Trophy } from "lucide-react";
+import {
+  ArrowRight,
+  Calendar,
+  Gift,
+  Layers,
+  Lock,
+  Megaphone,
+  Trophy,
+} from "lucide-react";
 import { TopHud } from "@/components/TopHud";
 import { WeekDayStrip } from "@/components/WeekDayStrip";
 import { LoginGate } from "@/components/LoginGate";
@@ -28,27 +36,26 @@ const HINDI_DAYS = [
   "शनिवार",
 ];
 
-function getActiveBroadcast(state: LocalPlayerState | null): AdminBroadcastItem | null {
+const DEVICE_BROADCAST_KEY = "class6_quest_same_device_broadcast_v1";
+
+function getSameDeviceActiveBroadcast(): AdminBroadcastItem | null {
   if (typeof window === "undefined") return null;
   const nowMs = Date.now();
 
   try {
-    const raw = window.localStorage.getItem("class6_quest_home_broadcast_v1");
-    if (raw) {
-      const parsed = JSON.parse(raw) as AdminBroadcastItem;
-      if (parsed && typeof parsed.expiresAt === "number" && nowMs < parsed.expiresAt) {
-        return parsed;
-      }
+    const raw = window.localStorage.getItem(DEVICE_BROADCAST_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as AdminBroadcastItem;
+    if (
+      parsed &&
+      typeof parsed.expiresAt === "number" &&
+      nowMs < parsed.expiresAt
+    ) {
+      return parsed;
     }
+    window.localStorage.removeItem(DEVICE_BROADCAST_KEY);
   } catch {
     // Ignore storage parse error
-  }
-
-  if (state?.broadcastHistory?.length) {
-    const activeFromState = state.broadcastHistory.find(
-      (item) => typeof item.expiresAt === "number" && nowMs < item.expiresAt
-    );
-    if (activeFromState) return activeFromState;
   }
 
   return null;
@@ -59,9 +66,8 @@ export default function HomePage() {
   const [loggedIn, setLoggedIn] = useState(false);
   const [state, setState] = useState<LocalPlayerState | null>(null);
   const [now, setNow] = useState<Date | null>(null);
-  const [activeBroadcast, setActiveBroadcast] = useState<AdminBroadcastItem | null>(
-    null
-  );
+  const [activeBroadcast, setActiveBroadcast] =
+    useState<AdminBroadcastItem | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -74,12 +80,12 @@ export default function HomePage() {
       if (authed) {
         const localFirst = loadPlayerState();
         setState(localFirst);
-        setActiveBroadcast(getActiveBroadcast(localFirst));
+        setActiveBroadcast(getSameDeviceActiveBroadcast());
 
         const synced = await loginPlayerAsync();
         if (active) {
           setState(synced);
-          setActiveBroadcast(getActiveBroadcast(synced));
+          setActiveBroadcast(getSameDeviceActiveBroadcast());
         }
       }
 
@@ -113,10 +119,10 @@ export default function HomePage() {
         onSuccess={async (loggedState) => {
           setState(loggedState);
           setLoggedIn(true);
-          setActiveBroadcast(getActiveBroadcast(loggedState));
+          setActiveBroadcast(getSameDeviceActiveBroadcast());
           const synced = await loginPlayerAsync();
           setState(synced);
-          setActiveBroadcast(getActiveBroadcast(synced));
+          setActiveBroadcast(getSameDeviceActiveBroadcast());
         }}
       />
     );
