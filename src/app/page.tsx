@@ -2,12 +2,13 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Calendar, Gift, Layers, Lock, Trophy } from "lucide-react";
+import { ArrowRight, Calendar, Gift, Layers, Lock, Megaphone, Trophy } from "lucide-react";
 import { TopHud } from "@/components/TopHud";
 import { WeekDayStrip } from "@/components/WeekDayStrip";
 import { LoginGate } from "@/components/LoginGate";
 import { isPlayerLoggedIn, loginPlayerAsync } from "@/lib/auth";
 import {
+  AdminBroadcastItem,
   LocalPlayerState,
   REWARD_TIERS,
   SUBJECTS,
@@ -27,11 +28,40 @@ const HINDI_DAYS = [
   "शनिवार",
 ];
 
+function getActiveBroadcast(state: LocalPlayerState | null): AdminBroadcastItem | null {
+  if (typeof window === "undefined") return null;
+  const nowMs = Date.now();
+
+  try {
+    const raw = window.localStorage.getItem("class6_quest_home_broadcast_v1");
+    if (raw) {
+      const parsed = JSON.parse(raw) as AdminBroadcastItem;
+      if (parsed && typeof parsed.expiresAt === "number" && nowMs < parsed.expiresAt) {
+        return parsed;
+      }
+    }
+  } catch {
+    // Ignore storage parse error
+  }
+
+  if (state?.broadcastHistory?.length) {
+    const activeFromState = state.broadcastHistory.find(
+      (item) => typeof item.expiresAt === "number" && nowMs < item.expiresAt
+    );
+    if (activeFromState) return activeFromState;
+  }
+
+  return null;
+}
+
 export default function HomePage() {
   const [ready, setReady] = useState(false);
   const [loggedIn, setLoggedIn] = useState(false);
   const [state, setState] = useState<LocalPlayerState | null>(null);
   const [now, setNow] = useState<Date | null>(null);
+  const [activeBroadcast, setActiveBroadcast] = useState<AdminBroadcastItem | null>(
+    null
+  );
 
   useEffect(() => {
     let active = true;
@@ -44,9 +74,12 @@ export default function HomePage() {
       if (authed) {
         const localFirst = loadPlayerState();
         setState(localFirst);
+        setActiveBroadcast(getActiveBroadcast(localFirst));
+
         const synced = await loginPlayerAsync();
         if (active) {
           setState(synced);
+          setActiveBroadcast(getActiveBroadcast(synced));
         }
       }
 
@@ -58,7 +91,14 @@ export default function HomePage() {
 
     void init();
 
-    const timer = setInterval(() => setNow(new Date()), 1000);
+    const timer = setInterval(() => {
+      const currentDate = new Date();
+      setNow(currentDate);
+      setActiveBroadcast((prev) =>
+        prev && currentDate.getTime() < prev.expiresAt ? prev : null
+      );
+    }, 1000);
+
     return () => {
       active = false;
       clearInterval(timer);
@@ -73,8 +113,10 @@ export default function HomePage() {
         onSuccess={async (loggedState) => {
           setState(loggedState);
           setLoggedIn(true);
+          setActiveBroadcast(getActiveBroadcast(loggedState));
           const synced = await loginPlayerAsync();
           setState(synced);
+          setActiveBroadcast(getActiveBroadcast(synced));
         }}
       />
     );
@@ -101,6 +143,20 @@ export default function HomePage() {
       <TopHud state={state} />
 
       <main className="mx-auto max-w-6xl space-y-7 px-4 py-6">
+        {activeBroadcast && Date.now() < activeBroadcast.expiresAt && (
+          <section className="rounded-2xl border border-amber-400 bg-amber-100/95 px-4 py-3.5 text-amber-950 shadow-sm">
+            <div className="flex items-start gap-2.5">
+              <Megaphone className="mt-0.5 h-4 w-4 shrink-0 text-amber-800" />
+              <div className="text-xs sm:text-sm font-black">
+                <span>{activeBroadcast.message}</span>
+                <span className="ml-2 text-[11px] font-extrabold text-amber-800">
+                  ({activeBroadcast.createdAt} • 24 घंटे तक मान्य)
+                </span>
+              </div>
+            </div>
+          </section>
+        )}
+
         <section className="eye-safe-card p-6 sm:p-7">
           <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
             <div className="space-y-2.5">

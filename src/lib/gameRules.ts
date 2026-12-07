@@ -53,13 +53,32 @@ export interface RedemptionItem {
   tierLabel: string;
   coinsSpent: number;
   rewardValue: string;
-  status: "pending_approval" | "approved";
+  status: "pending_approval" | "approved" | "delayed_refunded";
   date: string;
   weekKey?: string;
+  giftCode?: string;
+  delayDays?: number;
+  delayNotice?: string;
+}
+
+export interface ActivityLogEntry {
+  id: string;
+  summary: string;
+  coinDelta: number;
+  dateTime: string;
+  dateKey: string;
+}
+
+export interface AdminBroadcastItem {
+  id: string;
+  message: string;
+  createdAt: string;
+  expiresAt: number;
 }
 
 export interface LocalPlayerState {
   studentName: string;
+  stateVerification: "Genuine";
   totalCoins: number;
   coinsEarnedToday: number;
   readonly dailyCoinCap: 60;
@@ -79,6 +98,8 @@ export interface LocalPlayerState {
   dailyBySubject: Record<SubjectSlug, SubjectDailyLog>;
   tierProgress: Record<SubjectSlug, Record<TierNumber, TierProgress>>;
   redemptions: RedemptionItem[];
+  activityHistory: ActivityLogEntry[];
+  broadcastHistory: AdminBroadcastItem[];
 }
 
 export const SUBJECTS: SubjectMeta[] = [
@@ -153,8 +174,7 @@ export const REWARD_TIERS: RewardTier[] = [
   { id: "r800", coins: 1800, rewardLabel: "₹800", minDaysAtCap: 30 },
 ];
 
-export function getTodayKey(): string {
-  const now = new Date();
+export function getTodayKey(now: Date = new Date()): string {
   const y = now.getFullYear();
   const m = String(now.getMonth() + 1).padStart(2, "0");
   const d = String(now.getDate()).padStart(2, "0");
@@ -229,6 +249,7 @@ export function getDefaultState(): LocalPlayerState {
   const today = getTodayKey();
   return {
     studentName: "Prince Pal",
+    stateVerification: "Genuine",
     totalCoins: 0,
     coinsEarnedToday: 0,
     dailyCoinCap: 60,
@@ -248,6 +269,8 @@ export function getDefaultState(): LocalPlayerState {
     dailyBySubject: emptyDailyMap(today),
     tierProgress: emptyTierMap(),
     redemptions: [],
+    activityHistory: [],
+    broadcastHistory: [],
   };
 }
 
@@ -334,6 +357,7 @@ export function loadPlayerState(): LocalPlayerState {
     return {
       ...defaults,
       studentName: "Prince Pal",
+      stateVerification: "Genuine",
       totalCoins: Math.max(0, Number(parsed.totalCoins) || 0),
       coinsEarnedToday: isNewDay
         ? 0
@@ -359,6 +383,12 @@ export function loadPlayerState(): LocalPlayerState {
       dailyBySubject: mergedDaily,
       tierProgress: mergedTierProgress,
       redemptions: Array.isArray(parsed.redemptions) ? parsed.redemptions : [],
+      activityHistory: Array.isArray(parsed.activityHistory)
+        ? parsed.activityHistory
+        : [],
+      broadcastHistory: Array.isArray(parsed.broadcastHistory)
+        ? parsed.broadcastHistory
+        : [],
     };
   } catch {
     return defaults;
@@ -370,6 +400,7 @@ export function savePlayerState(state: LocalPlayerState): void {
   const payload: LocalPlayerState = {
     ...state,
     studentName: "Prince Pal",
+    stateVerification: "Genuine",
     totalCoins: Math.max(0, Number(state.totalCoins) || 0),
     coinsEarnedToday: Math.min(
       60,
