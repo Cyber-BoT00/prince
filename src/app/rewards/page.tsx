@@ -176,6 +176,7 @@ export default function RewardsPage() {
           )}
         </section>
 
+        {/* रिडीम किए गए गिफ्ट कार्ड्स (कोड केवल रविवार को उसी कार्ड में दिखेगा) */}
         <section className="eye-safe-card space-y-4 p-6">
           <div className="flex items-center gap-2 text-lg font-black text-stone-900">
             <KeyRound className="h-5 w-5 text-teal-700" />
@@ -191,14 +192,24 @@ export default function RewardsPage() {
               {state.redemptions.map((item) => (
                 <div
                   key={item.id}
-                  className="rounded-2xl border border-stone-300 bg-[#e6e2d6] p-4 space-y-2.5"
+                  className="giftcard-metallic flex flex-col justify-between p-5 space-y-3"
                 >
-                  <div className="flex items-center justify-between gap-2 text-xs sm:text-sm font-black">
-                    <span>
-                      {item.tierLabel} ({item.coinsSpent} सिक्के)
+                  <div className="flex items-center justify-between gap-2 border-b border-stone-300/80 pb-2.5">
+                    <span className="inline-flex items-center gap-1.5 rounded-lg bg-amber-300/90 px-3 py-1 text-xs font-black text-stone-950">
+                      <Gift className="h-3.5 w-3.5" />
+                      <span>{item.tierLabel}</span>
                     </span>
-                    <span className="rounded-lg bg-amber-200 px-2.5 py-1 text-xs font-black text-amber-950">
+                    <span className="rounded-lg bg-teal-200/90 px-2.5 py-1 text-xs font-black text-teal-950">
                       {item.status}
+                    </span>
+                  </div>
+
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="text-2xl font-black text-stone-900">
+                      {item.rewardValue}
+                    </span>
+                    <span className="text-xs font-black text-stone-700">
+                      खर्च: {item.coinsSpent} सिक्के
                     </span>
                   </div>
 
@@ -235,6 +246,7 @@ export default function RewardsPage() {
           )}
         </section>
 
+        {/* उपलब्ध गिफ्ट कार्ड्स (मैटेलिक कार्ड डिज़ाइन) */}
         <section className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {REWARD_TIERS.map((tier) => {
             const enoughCoins = state.totalCoins >= tier.coins;
@@ -249,9 +261,10 @@ export default function RewardsPage() {
                 }`}
               >
                 <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="rounded-xl bg-teal-200/90 px-3 py-1 text-xs font-black text-teal-950">
-                      {tier.rewardLabel} गिफ्ट कार्ड
+                  <div className="flex items-center justify-between gap-2 border-b border-stone-300/80 pb-2.5">
+                    <span className="inline-flex items-center gap-1.5 rounded-lg bg-amber-300/90 px-3 py-1 text-xs font-black text-stone-950">
+                      <Gift className="h-3.5 w-3.5" />
+                      <span>{tier.rewardLabel} कार्ड</span>
                     </span>
                     {!canRedeemToday || alreadyRedeemedWeek || !enoughCoins ? (
                       <Lock className="h-4 w-4 text-stone-600" />
@@ -261,10 +274,10 @@ export default function RewardsPage() {
                   </div>
 
                   <div className="mt-4 text-2xl font-black text-stone-900">
-                    {tier.coins} सिक्के
+                    {tier.rewardLabel}
                   </div>
-                  <p className="mt-1 text-xs font-bold text-stone-600">
-                    वैल्यू: {tier.rewardLabel}
+                  <p className="mt-1 text-sm font-black text-amber-800">
+                    {tier.coins} सिक्के
                   </p>
                 </div>
 
