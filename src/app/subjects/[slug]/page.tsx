@@ -2,8 +2,10 @@
 
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
+import Link from "next/link";
 import {
   AlertCircle,
+  ArrowLeft,
   BookOpen,
   CheckCircle2,
   Clock,
@@ -12,7 +14,7 @@ import {
   RotateCcw,
   Unlock,
 } from "lucide-react";
-import { CoinDeltaEvent, TopHud } from "@/components/TopHud";
+import { TopHud } from "@/components/TopHud";
 import { LoginGate } from "@/components/LoginGate";
 import { PassageIntroCard } from "@/components/PassageIntroCard";
 import { isPlayerLoggedIn, syncAccountProgress } from "@/lib/auth";
@@ -45,7 +47,6 @@ function SubjectArenaContent() {
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
   const [cooldownLeft, setCooldownLeft] = useState(0);
   const [statusNote, setStatusNote] = useState("");
-  const [coinEvent, setCoinEvent] = useState<CoinDeltaEvent | null>(null);
   const [rightAnimKey, setRightAnimKey] = useState(0);
 
   useEffect(() => {
@@ -61,7 +62,6 @@ function SubjectArenaContent() {
     setSelectedIdx(null);
     setCooldownLeft(0);
     setStatusNote("");
-    setCoinEvent(null);
   }, [slug]);
 
   useEffect(() => {
@@ -80,12 +80,14 @@ function SubjectArenaContent() {
 
   if (!loggedIn || !state) {
     return (
-      <LoginGate
-        onSuccess={(loggedState) => {
-          setState(loggedState);
-          setLoggedIn(true);
-        }}
-      />
+      <div className="theme-subject-play-3d min-h-screen">
+        <LoginGate
+          onSuccess={(loggedState) => {
+            setState(loggedState);
+            setLoggedIn(true);
+          }}
+        />
+      </div>
     );
   }
 
@@ -146,10 +148,8 @@ function SubjectArenaContent() {
 
     let nextTotalCoins = state.totalCoins;
     let nextEarnedToday = state.coinsEarnedToday;
-    let deltaApplied = 0;
 
     if (!isFirstTimeAttempt) {
-      deltaApplied = 0;
       setStatusNote(
         isCorrect
           ? "रीप्ले मोड: सही जवाब! (इस सवाल के सिक्के पहले ही मिल चुके हैं)"
@@ -158,14 +158,12 @@ function SubjectArenaContent() {
     } else if (isCorrect) {
       setRightAnimKey((k) => k + 1);
       if (dailyCoinCapReached) {
-        deltaApplied = 0;
         setStatusNote(
           `शाबाश! सही जवाब। (आज के ${state.dailyCoinCap} सिक्के पूरे हो चुके हैं)`
         );
       } else {
         const roomLeft = state.dailyCoinCap - state.coinsEarnedToday;
         const gained = Math.min(state.correctPoints, roomLeft);
-        deltaApplied = gained;
         nextTotalCoins += gained;
         nextEarnedToday += gained;
         setStatusNote(`शाबाश! सही जवाब: +${gained} सिक्के मिले!`);
@@ -173,21 +171,14 @@ function SubjectArenaContent() {
     } else {
       const flooredCoins = Math.max(0, state.totalCoins - state.wrongPenalty);
       const deducted = state.totalCoins - flooredCoins;
-      deltaApplied = -deducted;
       nextTotalCoins = flooredCoins;
       setCooldownLeft(state.cooldownSeconds);
       setStatusNote(
         deducted > 0
           ? `गलत जवाब (-${deducted} सिक्का)। नीचे सही उत्तर समझो।`
-          : `गलत जवाब। नीचे सही उत्तर समझो।`
+          : "गलत जवाब। नीचे सही उत्तर समझो।"
       );
     }
-
-    setCoinEvent({
-      id: Date.now(),
-      delta: deltaApplied,
-      note: statusNote,
-    });
 
     const updated: LocalPlayerState = {
       ...state,
@@ -223,49 +214,58 @@ function SubjectArenaContent() {
     setSelectedIdx(null);
     setStatusNote("");
     setQIndex(nextIndex);
-    // हर 5 सवालों के नए सेट की शुरुआत पर संदर्भ अनुच्छेद दिखाएँ
     if (nextPos % 5 === 0) {
       setShowPassage(true);
     }
   }
 
   return (
-    <div className="eye-safe-bg min-h-screen text-stone-900">
-      <TopHud state={state} coinEvent={coinEvent} />
+    <div className="theme-subject-play-3d min-h-screen text-slate-900">
+      <TopHud state={state} />
 
-      <main className="mx-auto max-w-4xl space-y-5 px-4 py-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <span
-              className={`inline-block rounded-xl bg-gradient-to-r ${subjectMeta.accent} px-3 py-1 text-xs font-black text-white`}
+      <main className="mx-auto max-w-4xl space-y-6 px-4 py-7">
+        {/* Subject Banner Slab */}
+        <section className="box-3d-glass p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Link
+              href="/subjects"
+              className="btn-3d-glossy btn-3d-amber inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm"
             >
+              <ArrowLeft className="h-4 w-4" />
+              <span>सभी विषय</span>
+            </Link>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {currentPassage && (
+                <button
+                  type="button"
+                  onClick={() => setShowPassage((s) => !s)}
+                  className="btn-3d-glossy btn-3d-emerald inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-black"
+                >
+                  <BookOpen className="h-3.5 w-3.5" />
+                  <span>
+                    {showPassage ? "सवाल दिखाएँ" : "अनुच्छेद फिर देखें"}
+                  </span>
+                </button>
+              )}
+              <div className="rounded-full border-2 border-amber-500 bg-amber-100 px-4 py-2 text-xs sm:text-sm font-black text-amber-950">
+                आज खेले: {answeredTodayInSubject} • रीप्ले चालू
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-4">
+            <span className="inline-block rounded-xl border-2 border-blue-500 bg-blue-100 px-3 py-1 text-xs font-black text-blue-950">
               {subjectMeta.bookName}
             </span>
-            <h1 className="mt-2 text-2xl font-black text-stone-900">
+            <h1 className="text-3d-title mt-2 text-3xl sm:text-4xl font-black text-slate-950">
               {subjectMeta.title}
             </h1>
           </div>
+        </section>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {currentPassage && (
-              <button
-                type="button"
-                onClick={() => setShowPassage((s) => !s)}
-                className="btn-3d-rich inline-flex items-center gap-1.5 bg-[#dcd7cb] px-3.5 py-2 text-xs font-black text-stone-900 border border-stone-300"
-              >
-                <BookOpen className="h-3.5 w-3.5 text-teal-700" />
-                <span>
-                  {showPassage ? "सवाल दिखाएँ" : "अनुच्छेद फिर देखें"}
-                </span>
-              </button>
-            )}
-            <div className="btn-3d-rich btn-gold-3d px-4 py-2 text-xs sm:text-sm font-black">
-              आज खेले: {answeredTodayInSubject} • रीप्ले चालू
-            </div>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {/* 4 Tier Selector Cards */}
+        <section className="grid grid-cols-2 gap-3.5 sm:grid-cols-4">
           {([1, 2, 3, 4] as TierNumber[]).map((t) => {
             const open = isTierUnlocked(state, subjectMeta.slug, t);
             const pct = getTierCompletionPct(state, subjectMeta.slug, t);
@@ -274,6 +274,7 @@ function SubjectArenaContent() {
             return (
               <button
                 key={t}
+                type="button"
                 onClick={() => {
                   setActiveTier(t);
                   setQIndex(0);
@@ -282,38 +283,39 @@ function SubjectArenaContent() {
                   setCooldownLeft(0);
                   setStatusNote("");
                 }}
-                className={`btn-3d-rich p-3 text-left ${
+                className={`box-3d-slab p-4 text-left transition cursor-pointer ${
                   selected
-                    ? "btn-indigo-3d"
-                    : "bg-[#f3f1ea] text-stone-900 border border-stone-300"
+                    ? "border-4 border-emerald-600 bg-emerald-50"
+                    : "border-2 border-blue-400 bg-white"
                 }`}
               >
-                <div className="flex items-center justify-between text-xs font-black">
+                <div className="flex items-center justify-between text-xs font-black text-slate-950">
                   <span>{TIER_INFO[t].name}</span>
                   {open ? (
-                    <Unlock className="h-4 w-4 text-emerald-300" />
+                    <Unlock className="h-4 w-4 text-emerald-700" />
                   ) : (
-                    <Lock className="h-4 w-4 text-stone-400" />
+                    <Lock className="h-4 w-4 text-red-600" />
                   )}
                 </div>
-                <div className="mt-1 text-[11px] font-bold opacity-85">
+                <div className="mt-1 text-[11px] font-bold text-slate-700">
                   {TIER_INFO[t].difficultyLabel}
                 </div>
-                <div className="mt-1.5 text-xs font-black">
+                <div className="mt-1.5 text-xs font-black text-blue-900">
                   {open ? `${pct}% पूरा` : `लेवल ${t - 1} में 90% चाहिए`}
                 </div>
               </button>
             );
           })}
-        </div>
+        </section>
 
+        {/* Locked Tier / Passage / Question Stage */}
         {!unlocked ? (
-          <div className="eye-safe-card bg-[#f3ead6] p-6 text-center space-y-2">
+          <section className="box-3d-glass bg-amber-50 p-6 text-center space-y-2 border-2 border-amber-500">
             <Lock className="mx-auto h-8 w-8 text-amber-700" />
-            <h2 className="text-xl font-black text-amber-950">
+            <h2 className="text-xl font-black text-slate-950">
               लेवल {activeTier} अभी बंद है
             </h2>
-            <p className="text-sm font-bold text-amber-900">
+            <p className="text-sm font-bold text-slate-800">
               इसे खोलने के लिए पहले लेवल {activeTier - 1} के{" "}
               <strong>90% सवाल</strong> पूरे करो (अभी{" "}
               <strong>
@@ -326,26 +328,28 @@ function SubjectArenaContent() {
               </strong>{" "}
               हुए हैं)।
             </p>
-          </div>
+          </section>
         ) : showPassage && currentPassage ? (
-          <PassageIntroCard
-            passage={currentPassage}
-            onStartQuestions={() => setShowPassage(false)}
-          />
+          <div className="box-3d-slab p-5 sm:p-6">
+            <PassageIntroCard
+              passage={currentPassage}
+              onStartQuestions={() => setShowPassage(false)}
+            />
+          </div>
         ) : (
           currentQ && (
-            <div className="eye-safe-card p-6 space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-black text-teal-800">
+            <section className="box-3d-slab p-6 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-black text-blue-900">
                 <span>
                   लेवल {activeTier} ({tierPct}% पूरा) • {currentQ.chapter} •{" "}
                   {(currentPosInTier % 5) + 1}/5
                 </span>
-                <span className="rounded-xl bg-amber-200/80 px-3 py-1 text-amber-950">
+                <span className="rounded-xl border border-amber-400 bg-amber-100 px-3 py-1 text-amber-950">
                   पहली बार: सही +5 • गलत -1 (रीप्ले में 0)
                 </span>
               </div>
 
-              <h2 className="text-lg sm:text-xl font-black leading-snug text-stone-900">
+              <h2 className="text-lg sm:text-2xl font-black leading-snug text-slate-950">
                 {currentQ.question}
               </h2>
 
@@ -354,24 +358,27 @@ function SubjectArenaContent() {
                   const picked = selectedIdx === idx;
                   const rightChoice = currentQ.correctIndex === idx;
                   let style =
-                    "bg-[#e6e2d6] text-stone-900 border border-stone-300/80 hover:bg-[#dcd7cb]";
+                    "border-2 border-blue-400 bg-white text-slate-950 hover:bg-blue-50";
 
                   if (selectedIdx !== null) {
                     if (rightChoice) {
-                      style = "btn-emerald-3d";
+                      style =
+                        "border-2 border-green-600 bg-green-100 text-green-950";
                     } else if (picked) {
-                      style = "btn-coral-3d";
+                      style = "border-2 border-red-600 bg-red-100 text-red-950";
                     } else {
-                      style = "bg-[#dfd9cc] text-stone-400";
+                      style =
+                        "border-2 border-slate-200 bg-slate-100 text-slate-500";
                     }
                   }
 
                   return (
                     <button
                       key={idx}
+                      type="button"
                       disabled={selectedIdx !== null}
                       onClick={() => handleAnswer(idx)}
-                      className={`btn-3d-rich flex items-center justify-between px-4 py-3.5 text-left text-sm sm:text-base font-black ${style}`}
+                      className={`flex items-center justify-between rounded-2xl px-4 py-3.5 text-left text-sm sm:text-base font-black transition cursor-pointer ${style}`}
                     >
                       <span>
                         <strong className="mr-2">
@@ -380,10 +387,10 @@ function SubjectArenaContent() {
                         {opt}
                       </span>
                       {selectedIdx !== null && rightChoice && (
-                        <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-100" />
+                        <CheckCircle2 className="h-5 w-5 shrink-0 text-green-700" />
                       )}
                       {selectedIdx !== null && picked && !rightChoice && (
-                        <AlertCircle className="h-5 w-5 shrink-0 text-rose-100" />
+                        <AlertCircle className="h-5 w-5 shrink-0 text-red-700" />
                       )}
                     </button>
                   );
@@ -391,40 +398,41 @@ function SubjectArenaContent() {
               </div>
 
               {selectedIdx !== null && (
-                <div className="space-y-4 rounded-2xl bg-[#f3ead6] p-4 border border-amber-300/70">
+                <div className="space-y-4 rounded-2xl border-2 border-amber-400 bg-amber-50 p-4">
                   {isRightAnswer && (
                     <div
                       key={rightAnimKey}
-                      className="coin-3d-celebrate inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-amber-300 to-amber-500 px-4 py-2 text-xs font-black text-stone-950"
+                      className="inline-flex items-center gap-2 rounded-2xl border-2 border-yellow-500 bg-yellow-300 px-4 py-2 text-xs font-black text-slate-950"
                     >
-                      <Coins className="h-4 w-4 text-stone-950" />
-                      <span>3D राइट-आंसर बूस्ट!</span>
+                      <Coins className="h-4 w-4 text-slate-950" />
+                      <span>राइट-आंसर बूस्ट!</span>
                     </div>
                   )}
 
-                  <p className="text-base font-black text-stone-900">
+                  <p className="text-base font-black text-slate-950">
                     {statusNote}
                   </p>
-                  <p className="text-sm font-bold text-stone-700">
+                  <p className="text-sm font-bold text-slate-800">
                     <strong>समझो:</strong> {currentQ.explanation}
                   </p>
 
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
                     {cooldownLeft > 0 ? (
-                      <span className="inline-flex items-center gap-1.5 text-xs font-black text-rose-700">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-black text-red-700">
                         <Clock className="h-4 w-4" />
                         पहले उत्तर पढ़ो ({cooldownLeft} सेकंड)...
                       </span>
                     ) : (
-                      <span className="text-xs font-black text-emerald-800">
+                      <span className="text-xs font-black text-green-800">
                         अगला सवाल तैयार है!
                       </span>
                     )}
 
                     <button
+                      type="button"
                       disabled={cooldownLeft > 0}
                       onClick={handleNext}
-                      className="btn-3d-rich btn-indigo-3d inline-flex items-center gap-1.5 px-4 py-2 text-sm font-black disabled:opacity-40"
+                      className="btn-3d-glossy btn-3d-emerald inline-flex items-center gap-1.5 px-4 py-2 text-sm font-black disabled:opacity-40"
                     >
                       <RotateCcw className="h-4 w-4" />
                       <span>अगला सवाल</span>
@@ -432,7 +440,7 @@ function SubjectArenaContent() {
                   </div>
                 </div>
               )}
-            </div>
+            </section>
           )
         )}
       </main>
@@ -444,7 +452,7 @@ export default function SubjectDetailPage() {
   return (
     <Suspense
       fallback={
-        <div className="eye-safe-bg flex min-h-screen items-center justify-center text-base font-black text-stone-900">
+        <div className="theme-subject-play-3d flex min-h-screen items-center justify-center text-base font-black text-slate-950">
           सवाल लोड हो रहे हैं...
         </div>
       }

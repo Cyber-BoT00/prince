@@ -10,69 +10,67 @@ export type TierNumber = 1 | 2 | 3 | 4;
 
 export type CodeVisibilityMode = "now" | "sunday" | "today_to_sunday";
 
+export type RedemptionStatus =
+  | "pending"
+  | "pending_approval"
+  | "approved"
+  | "delayed_refunded";
+
 export interface SubjectMeta {
   slug: SubjectSlug;
   title: string;
   bookName: string;
-  medium: "Hindi" | "English" | "Sanskrit / Hindi";
-  accent: string;
+  medium: string;
   badgeText: string;
+  accent: string;
+}
+
+export interface TierMeta {
+  tier: TierNumber;
+  name: string;
+  difficultyLabel: string;
+  unlockThresholdPct: number;
 }
 
 export interface McqItem {
   id: string;
   subject: SubjectSlug;
   tier: TierNumber;
-  level: "Basic" | "Moderate" | "Advanced";
   chapter: string;
-  passageId?: string;
+  passage?: string;
   question: string;
-  options: [string, string, string, string];
+  options: string[];
   correctIndex: number;
   explanation: string;
 }
 
-export interface RewardTier {
-  id: string;
-  rupees: number;
-  coins: number;
-  rewardLabel: string;
-  minDaysAtCap: number;
+export interface TierProgressEntry {
+  attemptedIds: string[];
+  correctIds: string[];
 }
 
-export interface SubjectDailyLog {
+export interface DailySubjectEntry {
   date: string;
   questionsAnswered: number;
   answeredIds: string[];
 }
 
-export interface TierProgress {
-  attemptedIds: string[];
-  correctIds: string[];
-}
-
 export interface RedemptionItem {
   id: string;
+  tierId?: string;
   tierLabel: string;
+  rewardLabel?: string;
   coinsSpent: number;
-  rewardValue: string;
-  status: "pending_approval" | "approved" | "delayed_refunded";
   date: string;
-  weekKey?: string;
+  createdAt?: string;
+  status: RedemptionStatus;
   giftCode?: string;
+  code?: string;
   codeVisibilityMode?: CodeVisibilityMode;
   codeRevealFromMs?: number;
   codeRevealUntilMs?: number;
   delayDays?: number;
   delayNotice?: string;
-}
-
-export interface ActivityLogEntry {
-  id: string;
-  summary: string;
-  coinDelta: number;
-  dateTime: string;
-  dateKey: string;
 }
 
 export interface AdminBroadcastItem {
@@ -82,199 +80,232 @@ export interface AdminBroadcastItem {
   expiresAt: number;
 }
 
-export interface LocalPlayerState {
-  studentName: string;
-  stateVerification: "Genuine";
-  totalCoins: number;
-  coinsEarnedToday: number;
-  readonly dailyCoinCap: 60;
-  readonly correctPoints: 5;
-  readonly wrongPenalty: 1;
-  readonly cooldownSeconds: 5;
-  readonly dailyQuestionsPerSubject: 5;
-  readonly tierUnlockThresholdPct: 90;
-  readonly questionsPerTier: 50;
-  readonly redeemBlockedOnSunday: true;
-  readonly maxRedeemsPerWeek: 1;
-  minSubjectsPerDay: number;
-  todayDate: string;
-  subjectsPlayedToday: SubjectSlug[];
-  dailyBySubject: Record<SubjectSlug, SubjectDailyLog>;
-  tierProgress: Record<SubjectSlug, Record<TierNumber, TierProgress>>;
-  redemptions: RedemptionItem[];
-  activityHistory: ActivityLogEntry[];
-  broadcastHistory: AdminBroadcastItem[];
+export interface ActivityHistoryEntry {
+  id: string;
+  summary: string;
+  coinDelta: number;
+  dateTime: string;
+  dateKey?: string;
 }
 
-export const SUBJECTS: SubjectMeta[] = [
+export interface ActivityLogEntry {
+  id: string;
+  summary: string;
+  coinDelta: number;
+  dateTime: string;
+  dateKey?: string;
+}
+
+export interface RewardTier {
+  id: string;
+  coins: number;
+  rewardLabel: string;
+}
+
+export interface LocalPlayerState {
+  studentName: string;
+  todayDate: string;
+  totalCoins: number;
+  coinsEarnedToday: number;
+  dailyCoinCap: number;
+  dailyQuestionsPerSubject: number;
+  minSubjectsPerDay: number;
+  correctPoints: number;
+  wrongPenalty: number;
+  cooldownSeconds: number;
+  subjectsPlayedToday: SubjectSlug[];
+  dailyBySubject: Record<SubjectSlug, DailySubjectEntry>;
+  tierProgress: Record<SubjectSlug, Record<TierNumber, TierProgressEntry>>;
+  redemptions?: RedemptionItem[];
+  broadcastHistory?: AdminBroadcastItem[];
+  activityHistory?: ActivityHistoryEntry[];
+  activityLogs?: ActivityLogEntry[];
+  dismissedRedeemIds?: string[];
+  stateVerification?: string;
+}
+
+export const PLAYER_STATE_STORAGE_KEY = "class6_quest_player_state_v1";
+
+export const SUBJECTS: ReadonlyArray<SubjectMeta> = [
   {
     slug: "hindi",
     title: "हिन्दी",
-    bookName: "किसलय भाग-1 और व्याकरण",
-    medium: "Hindi",
-    accent: "from-rose-500 to-orange-500",
-    badgeText: "200 सवाल • 4 लेवल",
+    bookName: "किसलय भाग-1 (Bihar SCERT)",
+    medium: "हिन्दी",
+    badgeText: "भाषा",
+    accent: "from-red-500 to-orange-500",
   },
   {
     slug: "english",
-    title: "अंग्रेजी (English)",
-    bookName: "Radiance Part-1 और ग्रामर",
-    medium: "English",
-    accent: "from-sky-500 to-indigo-600",
-    badgeText: "200 सवाल • 4 लेवल",
+    title: "अंग्रेज़ी",
+    bookName: "Radiant Part-1 (Bihar SCERT)",
+    medium: "अंग्रेज़ी",
+    badgeText: "भाषा",
+    accent: "from-blue-500 to-cyan-500",
   },
   {
     slug: "maths",
-    title: "गणित (Maths)",
-    bookName: "कक्षा 6 गणित (SCERT)",
-    medium: "Hindi",
-    accent: "from-emerald-500 to-teal-600",
-    badgeText: "200 सवाल • 4 लेवल",
+    title: "गणित",
+    bookName: "गणित परिचय भाग-1 (BTBC)",
+    medium: "हिन्दी",
+    badgeText: "संख्या व तर्क",
+    accent: "from-green-500 to-emerald-600",
   },
   {
     slug: "science",
-    title: "विज्ञान (Science)",
-    bookName: "कक्षा 6 विज्ञान (SCERT)",
-    medium: "Hindi",
-    accent: "from-violet-600 to-fuchsia-600",
-    badgeText: "200 सवाल • 4 लेवल",
+    title: "विज्ञान",
+    bookName: "विज्ञान एवं प्रौद्योगिकी (BTBC)",
+    medium: "हिन्दी",
+    badgeText: "प्रयोग व खोज",
+    accent: "from-orange-500 to-amber-500",
   },
   {
     slug: "social-science",
     title: "सामाजिक विज्ञान",
-    bookName: "इतिहास, भूगोल और नागरिक",
-    medium: "Hindi",
-    accent: "from-amber-500 to-red-500",
-    badgeText: "200 सवाल • 4 लेवल",
+    bookName: "हमारी दुनिया / अतीत से वर्तमान",
+    medium: "हिन्दी",
+    badgeText: "इतिहास व भूगोल",
+    accent: "from-yellow-500 to-amber-600",
   },
   {
     slug: "sanskrit",
     title: "संस्कृत",
-    bookName: "अमृता भाग-1 और व्याकरण",
-    medium: "Sanskrit / Hindi",
-    accent: "from-pink-600 to-rose-500",
-    badgeText: "200 सवाल • 4 लेवल",
+    bookName: "अमोदिनी भाग-1 (Bihar SCERT)",
+    medium: "संस्कृत + हिन्दी",
+    badgeText: "शास्त्रीय भाषा",
+    accent: "from-sky-500 to-blue-600",
   },
 ];
 
-export const TIER_INFO: Record<
-  TierNumber,
-  { name: string; difficultyLabel: string }
-> = {
-  1: { name: "लेवल 1", difficultyLabel: "आसान सवाल (50)" },
-  2: { name: "लेवल 2", difficultyLabel: "थोड़ा कठिन (50)" },
-  3: { name: "लेवल 3", difficultyLabel: "चैलेंज लेवल (50)" },
-  4: { name: "लेवल 4", difficultyLabel: "बॉस लेवल (50)" },
+export const TIER_INFO: Record<TierNumber, TierMeta> = {
+  1: {
+    tier: 1,
+    name: "लेवल 1",
+    difficultyLabel: "आसान / नींव",
+    unlockThresholdPct: 0,
+  },
+  2: {
+    tier: 2,
+    name: "लेवल 2",
+    difficultyLabel: "मध्यम",
+    unlockThresholdPct: 90,
+  },
+  3: {
+    tier: 3,
+    name: "लेवल 3",
+    difficultyLabel: "अभ्यास",
+    unlockThresholdPct: 90,
+  },
+  4: {
+    tier: 4,
+    name: "लेवल 4",
+    difficultyLabel: "चुनौती",
+    unlockThresholdPct: 90,
+  },
 };
 
-export const REWARD_TIERS: RewardTier[] = [
-  { id: "r10", rupees: 10, coins: 50, rewardLabel: "₹10", minDaysAtCap: 1 },
-  { id: "r30", rupees: 30, coins: 140, rewardLabel: "₹30", minDaysAtCap: 2 },
-  { id: "r50", rupees: 50, coins: 230, rewardLabel: "₹50", minDaysAtCap: 3 },
-  { id: "r100", rupees: 100, coins: 460, rewardLabel: "₹100", minDaysAtCap: 5 },
-  { id: "r160", rupees: 160, coins: 750, rewardLabel: "₹160", minDaysAtCap: 8 },
-  { id: "r200", rupees: 200, coins: 930, rewardLabel: "₹200", minDaysAtCap: 10 },
-  { id: "r500", rupees: 500, coins: 2400, rewardLabel: "₹500", minDaysAtCap: 20 },
-  { id: "r800", rupees: 800, coins: 3500, rewardLabel: "₹800", minDaysAtCap: 30 },
+export const REWARD_TIERS: ReadonlyArray<RewardTier> = [
+  { id: "tier-1", coins: 100, rewardLabel: "स्टार बैज व विशेष प्रशंसा कार्ड" },
+  { id: "tier-2", coins: 250, rewardLabel: "कांस्य रिवॉर्ड वाउचर" },
+  { id: "tier-3", coins: 500, rewardLabel: "रजत गिफ्ट कूपन" },
+  { id: "tier-4", coins: 1000, rewardLabel: "स्वर्ण मेगा रिवॉर्ड कार्ड" },
 ];
 
-export function getTodayKey(now: Date = new Date()): string {
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, "0");
-  const d = String(now.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
+export function getTodayKey(date: Date = new Date()): string {
+  const yyyy = date.getFullYear();
+  const mm = String(date.getMonth() + 1).padStart(2, "0");
+  const dd = String(date.getDate()).padStart(2, "0");
+  return `${yyyy}-${mm}-${dd}`;
 }
 
-export function isSundayToday(now: Date = new Date()): boolean {
-  return now.getDay() === 0;
+export function getCurrentWeekKey(date: Date = new Date()): string {
+  const d = new Date(
+    Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())
+  );
+  const dayNum = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  const weekNo = Math.ceil(
+    ((d.getTime() - yearStart.getTime()) / 86400000 + 1) / 7
+  );
+  return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, "0")}`;
 }
 
-export function isRedemptionDayAllowed(now: Date = new Date()): boolean {
-  return now.getDay() !== 0;
+export function isSundayToday(date: Date = new Date()): boolean {
+  return date.getDay() === 0;
+}
+
+export function isRedemptionDayAllowed(date: Date = new Date()): boolean {
+  return isSundayToday(date);
+}
+
+export function hasRedeemedThisWeek(
+  state: LocalPlayerState,
+  date: Date = new Date()
+): boolean {
+  const weekKey = getCurrentWeekKey(date);
+  const list = state.redemptions ?? [];
+  return list.some((item) => {
+    const rawDate = item.createdAt || item.date;
+    if (!rawDate) return false;
+    const parsed = new Date(rawDate);
+    if (Number.isNaN(parsed.getTime())) return false;
+    return getCurrentWeekKey(parsed) === weekKey;
+  });
 }
 
 export function getUpcomingSundayEndMs(fromDate: Date = new Date()): number {
-  const day = fromDate.getDay();
+  const end = new Date(fromDate);
+  const day = end.getDay();
   const daysUntilSunday = day === 0 ? 0 : 7 - day;
-  const endOfSunday = new Date(
-    fromDate.getFullYear(),
-    fromDate.getMonth(),
-    fromDate.getDate() + daysUntilSunday,
-    23,
-    59,
-    59,
-    999
-  );
-  return endOfSunday.getTime();
+  end.setDate(end.getDate() + daysUntilSunday);
+  end.setHours(23, 59, 59, 999);
+  return end.getTime();
 }
 
 export function canViewRedemptionCode(
   item: RedemptionItem,
-  now: Date = new Date()
+  nowMs: number = Date.now()
 ): boolean {
-  if (!item.giftCode) return false;
-  const mode: CodeVisibilityMode = item.codeVisibilityMode || "sunday";
-  const nowMs = now.getTime();
-
+  if (!item.giftCode && !item.code) return false;
+  const mode = item.codeVisibilityMode ?? "now";
   if (mode === "now") {
-    const startMs =
-      typeof item.codeRevealFromMs === "number" ? item.codeRevealFromMs : 0;
-    return nowMs >= startMs;
+    return item.codeRevealFromMs ? nowMs >= item.codeRevealFromMs : true;
   }
-
-  if (mode === "today_to_sunday") {
-    const startMs =
-      typeof item.codeRevealFromMs === "number" ? item.codeRevealFromMs : nowMs;
-    const endMs =
-      typeof item.codeRevealUntilMs === "number"
-        ? item.codeRevealUntilMs
-        : getUpcomingSundayEndMs(now);
-    return nowMs >= startMs && nowMs <= endMs;
+  if (mode === "sunday") {
+    return new Date(nowMs).getDay() === 0;
   }
-
-  return now.getDay() === 0;
+  const afterStart = item.codeRevealFromMs ? nowMs >= item.codeRevealFromMs : true;
+  const beforeEnd = item.codeRevealUntilMs
+    ? nowMs <= item.codeRevealUntilMs
+    : nowMs <= getUpcomingSundayEndMs(new Date(nowMs));
+  return afterStart && beforeEnd;
 }
 
-export function getCurrentWeekKey(now: Date = new Date()): string {
-  const day = now.getDay();
-  const diffToSunday = day === 0 ? 0 : 7 - day;
-  const sunday = new Date(
-    now.getFullYear(),
-    now.getMonth(),
-    now.getDate() + diffToSunday
-  );
-  const y = sunday.getFullYear();
-  const m = String(sunday.getMonth() + 1).padStart(2, "0");
-  const d = String(sunday.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
-
-export function hasRedeemedThisWeek(state: LocalPlayerState): boolean {
-  const wk = getCurrentWeekKey();
-  return state.redemptions.some((r) => r.weekKey === wk);
-}
-
-function emptyDailyMap(today: string): Record<SubjectSlug, SubjectDailyLog> {
+function createEmptyDailyBySubject(
+  todayKey: string
+): Record<SubjectSlug, DailySubjectEntry> {
   return {
-    hindi: { date: today, questionsAnswered: 0, answeredIds: [] },
-    english: { date: today, questionsAnswered: 0, answeredIds: [] },
-    maths: { date: today, questionsAnswered: 0, answeredIds: [] },
-    science: { date: today, questionsAnswered: 0, answeredIds: [] },
-    "social-science": { date: today, questionsAnswered: 0, answeredIds: [] },
-    sanskrit: { date: today, questionsAnswered: 0, answeredIds: [] },
+    hindi: { date: todayKey, questionsAnswered: 0, answeredIds: [] },
+    english: { date: todayKey, questionsAnswered: 0, answeredIds: [] },
+    maths: { date: todayKey, questionsAnswered: 0, answeredIds: [] },
+    science: { date: todayKey, questionsAnswered: 0, answeredIds: [] },
+    "social-science": { date: todayKey, questionsAnswered: 0, answeredIds: [] },
+    sanskrit: { date: todayKey, questionsAnswered: 0, answeredIds: [] },
   };
 }
 
-function emptyTierMap(): Record<
+function createEmptyTierProgress(): Record<
   SubjectSlug,
-  Record<TierNumber, TierProgress>
+  Record<TierNumber, TierProgressEntry>
 > {
-  const makeTiers = (): Record<TierNumber, TierProgress> => ({
+  const makeTiers = (): Record<TierNumber, TierProgressEntry> => ({
     1: { attemptedIds: [], correctIds: [] },
     2: { attemptedIds: [], correctIds: [] },
     3: { attemptedIds: [], correctIds: [] },
     4: { attemptedIds: [], correctIds: [] },
   });
+
   return {
     hindi: makeTiers(),
     english: makeTiers(),
@@ -285,172 +316,179 @@ function emptyTierMap(): Record<
   };
 }
 
-export function getDefaultState(): LocalPlayerState {
-  const today = getTodayKey();
+export function createDefaultPlayerState(
+  studentName = "छात्र"
+): LocalPlayerState {
+  const todayKey = getTodayKey();
   return {
-    studentName: "Prince Pal",
-    stateVerification: "Genuine",
+    studentName,
+    todayDate: todayKey,
     totalCoins: 0,
     coinsEarnedToday: 0,
     dailyCoinCap: 60,
+    dailyQuestionsPerSubject: 5,
+    minSubjectsPerDay: 2,
     correctPoints: 5,
     wrongPenalty: 1,
-    cooldownSeconds: 5,
-    dailyQuestionsPerSubject: 5,
-    tierUnlockThresholdPct: 90,
-    questionsPerTier: 50,
-    redeemBlockedOnSunday: true,
-    maxRedeemsPerWeek: 1,
-    minSubjectsPerDay: 3,
-    todayDate: today,
+    cooldownSeconds: 3,
     subjectsPlayedToday: [],
-    dailyBySubject: emptyDailyMap(today),
-    tierProgress: emptyTierMap(),
+    dailyBySubject: createEmptyDailyBySubject(todayKey),
+    tierProgress: createEmptyTierProgress(),
     redemptions: [],
-    activityHistory: [],
     broadcastHistory: [],
+    activityHistory: [],
+    activityLogs: [],
+    dismissedRedeemIds: [],
+    stateVerification: "genuine",
   };
 }
 
-export function getTierCompletionPct(
-  state: LocalPlayerState,
-  subject: SubjectSlug,
-  tier: TierNumber
-): number {
-  const prog = state.tierProgress?.[subject]?.[tier];
-  if (!prog) return 0;
-  return Math.min(
-    100,
-    Math.round((prog.attemptedIds.length / state.questionsPerTier) * 100)
-  );
+export function getDefaultState(studentName = "छात्र"): LocalPlayerState {
+  return createDefaultPlayerState(studentName);
 }
 
-export function isTierUnlocked(
-  state: LocalPlayerState,
-  subject: SubjectSlug,
-  tier: TierNumber
-): boolean {
-  if (tier === 1) return true;
-  const prevTier = (tier - 1) as TierNumber;
-  return (
-    getTierCompletionPct(state, subject, prevTier) >=
-    state.tierUnlockThresholdPct
-  );
+export function normalizePlayerState(
+  raw: Partial<LocalPlayerState> | null | undefined
+): LocalPlayerState {
+  const todayKey = getTodayKey();
+  const base = createDefaultPlayerState(raw?.studentName || "छात्र");
+  if (!raw) return base;
+
+  const isSameDay = raw.todayDate === todayKey;
+
+  const mergedDaily: Record<SubjectSlug, DailySubjectEntry> = {
+    ...base.dailyBySubject,
+  };
+  (Object.keys(mergedDaily) as SubjectSlug[]).forEach((slug) => {
+    const incoming = raw.dailyBySubject?.[slug];
+    if (incoming && incoming.date === todayKey && isSameDay) {
+      mergedDaily[slug] = {
+        date: todayKey,
+        questionsAnswered: Number(incoming.questionsAnswered) || 0,
+        answeredIds: Array.isArray(incoming.answeredIds)
+          ? incoming.answeredIds
+          : [],
+      };
+    } else {
+      mergedDaily[slug] = {
+        date: todayKey,
+        questionsAnswered: 0,
+        answeredIds: [],
+      };
+    }
+  });
+
+  const mergedTiers = createEmptyTierProgress();
+  (Object.keys(mergedTiers) as SubjectSlug[]).forEach((slug) => {
+    ([1, 2, 3, 4] as TierNumber[]).forEach((t) => {
+      const incomingTier = raw.tierProgress?.[slug]?.[t];
+      mergedTiers[slug][t] = {
+        attemptedIds: Array.isArray(incomingTier?.attemptedIds)
+          ? incomingTier.attemptedIds
+          : [],
+        correctIds: Array.isArray(incomingTier?.correctIds)
+          ? incomingTier.correctIds
+          : [],
+      };
+    });
+  });
+
+  return {
+    studentName: raw.studentName || base.studentName,
+    todayDate: todayKey,
+    totalCoins: Math.max(0, Number(raw.totalCoins) || 0),
+    coinsEarnedToday: isSameDay
+      ? Math.max(0, Number(raw.coinsEarnedToday) || 0)
+      : 0,
+    dailyCoinCap: Number(raw.dailyCoinCap) || base.dailyCoinCap,
+    dailyQuestionsPerSubject:
+      Number(raw.dailyQuestionsPerSubject) || base.dailyQuestionsPerSubject,
+    minSubjectsPerDay: Number(raw.minSubjectsPerDay) || base.minSubjectsPerDay,
+    correctPoints: Number(raw.correctPoints) || base.correctPoints,
+    wrongPenalty: Number(raw.wrongPenalty) || base.wrongPenalty,
+    cooldownSeconds:
+      typeof raw.cooldownSeconds === "number"
+        ? raw.cooldownSeconds
+        : base.cooldownSeconds,
+    subjectsPlayedToday:
+      isSameDay && Array.isArray(raw.subjectsPlayedToday)
+        ? raw.subjectsPlayedToday
+        : [],
+    dailyBySubject: mergedDaily,
+    tierProgress: mergedTiers,
+    redemptions: Array.isArray(raw.redemptions) ? raw.redemptions : [],
+    broadcastHistory: Array.isArray(raw.broadcastHistory)
+      ? raw.broadcastHistory
+      : [],
+    activityHistory: Array.isArray(raw.activityHistory)
+      ? raw.activityHistory
+      : [],
+    activityLogs: Array.isArray(raw.activityLogs) ? raw.activityLogs : [],
+    dismissedRedeemIds: Array.isArray(raw.dismissedRedeemIds)
+      ? raw.dismissedRedeemIds.filter(
+          (id): id is string => typeof id === "string"
+        )
+      : [],
+    stateVerification:
+      typeof raw.stateVerification === "string"
+        ? raw.stateVerification
+        : base.stateVerification,
+  };
+}
+
+export function loadPlayerState(): LocalPlayerState {
+  if (typeof window === "undefined") {
+    return createDefaultPlayerState();
+  }
+  try {
+    const rawStr = window.localStorage.getItem(PLAYER_STATE_STORAGE_KEY);
+    if (!rawStr) return createDefaultPlayerState();
+    const parsed = JSON.parse(rawStr) as Partial<LocalPlayerState>;
+    return normalizePlayerState(parsed);
+  } catch {
+    return createDefaultPlayerState();
+  }
+}
+
+export function savePlayerState(nextState: LocalPlayerState): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(
+      PLAYER_STATE_STORAGE_KEY,
+      JSON.stringify(nextState)
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
 }
 
 export function getSubjectDailyAnswered(
   state: LocalPlayerState,
-  subject: SubjectSlug
+  slug: SubjectSlug
 ): number {
-  const today = getTodayKey();
-  const entry = state.dailyBySubject?.[subject];
-  if (!entry || entry.date !== today) return 0;
-  return entry.questionsAnswered;
+  return state.dailyBySubject?.[slug]?.questionsAnswered ?? 0;
 }
 
-export function loadPlayerState(): LocalPlayerState {
-  if (typeof window === "undefined") return getDefaultState();
-  const defaults = getDefaultState();
-  const raw = window.localStorage.getItem("class6_quest_state_v2");
-  if (!raw) return defaults;
-
-  try {
-    const parsed = JSON.parse(raw);
-    const today = getTodayKey();
-    const isNewDay = parsed.todayDate !== today;
-
-    const mergedDaily = emptyDailyMap(today);
-    if (!isNewDay && parsed.dailyBySubject) {
-      for (const sub of SUBJECTS) {
-        const existing = parsed.dailyBySubject[sub.slug];
-        if (existing && existing.date === today) {
-          mergedDaily[sub.slug] = {
-            date: today,
-            questionsAnswered: Number(existing.questionsAnswered) || 0,
-            answeredIds: Array.isArray(existing.answeredIds)
-              ? existing.answeredIds
-              : [],
-          };
-        }
-      }
-    }
-
-    const mergedTierProgress = emptyTierMap();
-    if (parsed.tierProgress) {
-      for (const sub of SUBJECTS) {
-        for (const t of [1, 2, 3, 4] as TierNumber[]) {
-          const tp = parsed.tierProgress[sub.slug]?.[t];
-          if (tp) {
-            mergedTierProgress[sub.slug][t] = {
-              attemptedIds: Array.isArray(tp.attemptedIds)
-                ? tp.attemptedIds
-                : [],
-              correctIds: Array.isArray(tp.correctIds) ? tp.correctIds : [],
-            };
-          }
-        }
-      }
-    }
-
-    return {
-      ...defaults,
-      studentName: "Prince Pal",
-      stateVerification: "Genuine",
-      totalCoins: Math.max(0, Number(parsed.totalCoins) || 0),
-      coinsEarnedToday: isNewDay
-        ? 0
-        : Math.min(60, Math.max(0, Number(parsed.coinsEarnedToday) || 0)),
-      dailyCoinCap: 60,
-      correctPoints: 5,
-      wrongPenalty: 1,
-      cooldownSeconds: 5,
-      dailyQuestionsPerSubject: 5,
-      tierUnlockThresholdPct: 90,
-      questionsPerTier: 50,
-      redeemBlockedOnSunday: true,
-      maxRedeemsPerWeek: 1,
-      minSubjectsPerDay: Math.max(1, Number(parsed.minSubjectsPerDay) || 3),
-      todayDate: today,
-      subjectsPlayedToday: isNewDay
-        ? []
-        : Array.isArray(parsed.subjectsPlayedToday)
-        ? parsed.subjectsPlayedToday
-        : [],
-      dailyBySubject: mergedDaily,
-      tierProgress: mergedTierProgress,
-      redemptions: Array.isArray(parsed.redemptions) ? parsed.redemptions : [],
-      activityHistory: Array.isArray(parsed.activityHistory)
-        ? parsed.activityHistory
-        : [],
-      broadcastHistory: Array.isArray(parsed.broadcastHistory)
-        ? parsed.broadcastHistory
-        : [],
-    };
-  } catch {
-    return defaults;
-  }
+export function getTierCompletionPct(
+  state: LocalPlayerState,
+  slug: SubjectSlug,
+  tier: TierNumber,
+  totalQuestionsInTier = 50
+): number {
+  const prog = state.tierProgress?.[slug]?.[tier];
+  if (!prog) return 0;
+  const doneCount = Math.max(prog.attemptedIds.length, prog.correctIds.length);
+  const safeTotal = Math.max(1, totalQuestionsInTier);
+  return Math.min(100, Math.round((doneCount / safeTotal) * 100));
 }
 
-export function savePlayerState(state: LocalPlayerState): void {
-  if (typeof window === "undefined") return;
-  const payload: LocalPlayerState = {
-    ...state,
-    studentName: "Prince Pal",
-    stateVerification: "Genuine",
-    totalCoins: Math.max(0, Number(state.totalCoins) || 0),
-    coinsEarnedToday: Math.min(
-      60,
-      Math.max(0, Number(state.coinsEarnedToday) || 0)
-    ),
-    dailyCoinCap: 60,
-    correctPoints: 5,
-    wrongPenalty: 1,
-    cooldownSeconds: 5,
-    dailyQuestionsPerSubject: 5,
-    tierUnlockThresholdPct: 90,
-    questionsPerTier: 50,
-    redeemBlockedOnSunday: true,
-    maxRedeemsPerWeek: 1,
-  };
-  window.localStorage.setItem("class6_quest_state_v2", JSON.stringify(payload));
+export function isTierUnlocked(
+  state: LocalPlayerState,
+  slug: SubjectSlug,
+  tier: TierNumber
+): boolean {
+  if (tier === 1) return true;
+  const prevTier = (tier - 1) as TierNumber;
+  const prevPct = getTierCompletionPct(state, slug, prevTier);
+  return prevPct >= TIER_INFO[tier].unlockThresholdPct;
 }

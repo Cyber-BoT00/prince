@@ -16,55 +16,145 @@
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
   }
+
+  section,
+  article,
+  aside,
+  main,
+  form,
+  fieldset,
+  table,
+  thead,
+  tbody,
+  tr,
+  th,
+  td {
+    border-radius: 24px;
+  }
+
+  input,
+  select,
+  textarea {
+    background-color: #ffffff;
+    color: #0f172a;
+    border: 2px solid #2563eb;
+    border-radius: 16px;
+    transition: border-color 0.2s ease, transform 0.15s ease;
+  }
+
+  input:focus,
+  select:focus,
+  textarea:focus {
+    outline: none;
+    border-color: #ef4444;
+  }
+
+  button:not(:disabled) {
+    border-radius: 20px;
+  }
 }
 
-/* Soft Moving Light Sweep Across Solid Multi-Color Canvas */
-@keyframes softCanvasShimmer {
+/* Force Common Translucent Utility Backgrounds to Solid Opaque Surfaces */
+.bg-white\/10,
+.bg-white\/15,
+.bg-white\/20,
+.bg-white\/25,
+.bg-white\/30,
+.bg-white\/45,
+.bg-white\/55,
+.bg-white\/60,
+.bg-white\/65,
+.bg-white\/70,
+.bg-white\/75,
+.bg-white\/80,
+.bg-white\/85,
+.bg-white\/90 {
+  background-color: #ffffff !important;
+}
+
+.bg-black\/10,
+.bg-black\/15,
+.bg-black\/20,
+.bg-black\/25,
+.bg-black\/30,
+.bg-black\/40 {
+  background-color: #0f172a !important;
+}
+
+.bg-amber-100\/45,
+.bg-amber-100\/85,
+.bg-amber-100\/90 {
+  background-color: #fef08a !important;
+}
+
+.bg-rose-100\/45,
+.bg-rose-100\/80 {
+  background-color: #fecdd3 !important;
+}
+
+/* Animated Full-Color Background Flow + Shimmer */
+@keyframes fullColorFlow {
   0% {
-    background-position: -120% 0%;
+    background-position: 0% 50%;
   }
   50% {
-    background-position: 120% 100%;
+    background-position: 100% 50%;
   }
   100% {
-    background-position: 240% 0%;
+    background-position: 0% 50%;
   }
 }
 
-/* Solid Opaque Rich Page Backgrounds (Yellow, Blue, Green, White, Orange, Red) */
+@keyframes shimmerSweep3d {
+  0% {
+    transform: translateX(-145%) skewX(-22deg);
+  }
+  50% {
+    transform: translateX(245%) skewX(-22deg);
+  }
+  100% {
+    transform: translateX(245%) skewX(-22deg);
+  }
+}
+
+@keyframes softPulsePop {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.02);
+  }
+}
+
+@keyframes floatPaperSheet {
+  0%,
+  100% {
+    transform: translate3d(0px, 0px, 0px) rotate(-0.6deg);
+  }
+  50% {
+    transform: translate3d(0px, -9px, 0px) rotate(0.6deg);
+  }
+}
+
+/* Vibrant Full-Color Animated Page Themes (Yellow, Blue, Green, White, Orange, Red) */
 .theme-home-3d {
   position: relative;
   min-height: 100vh;
-  background-color: #fffbeb;
-  background-image:
-    linear-gradient(
-      115deg,
-      rgba(255, 255, 255, 0) 36%,
-      rgba(255, 255, 255, 0.7) 50%,
-      rgba(255, 255, 255, 0) 64%
-    ),
-    linear-gradient(155deg, #fef9c3 0%, #ffffff 48%, #dbeafe 100%);
-  background-size: 240% 240%, 100% 100%;
-  animation: softCanvasShimmer 8.5s ease-in-out infinite;
+  background: linear-gradient(125deg, #fef08a 0%, #fed7aa 25%, #fecdd3 50%, #bfdbfe 75%, #bbf7d0 100%);
+  background-size: 320% 320%;
+  animation: fullColorFlow 11s ease-in-out infinite;
   color: #0f172a;
-  border: 4px solid #dc2626;
+  border: 4px solid #ef4444;
   border-radius: 28px;
 }
 
 .theme-subjects-3d {
   position: relative;
   min-height: 100vh;
-  background-color: #eff6ff;
-  background-image:
-    linear-gradient(
-      115deg,
-      rgba(255, 255, 255, 0) 36%,
-      rgba(255, 255, 255, 0.7) 50%,
-      rgba(255, 255, 255, 0) 64%
-    ),
-    linear-gradient(155deg, #dbeafe 0%, #ffffff 50%, #dcfce7 100%);
-  background-size: 240% 240%, 100% 100%;
-  animation: softCanvasShimmer 8.5s ease-in-out infinite;
+  background: linear-gradient(125deg, #bfdbfe 0%, #bbf7d0 28%, #fef08a 56%, #fed7aa 82%, #ffffff 100%);
+  background-size: 320% 320%;
+  animation: fullColorFlow 11s ease-in-out infinite;
   color: #0f172a;
   border: 4px solid #2563eb;
   border-radius: 28px;
@@ -73,17 +163,9 @@
 .theme-subject-play-3d {
   position: relative;
   min-height: 100vh;
-  background-color: #f0fdf4;
-  background-image:
-    linear-gradient(
-      115deg,
-      rgba(255, 255, 255, 0) 36%,
-      rgba(255, 255, 255, 0.7) 50%,
-      rgba(255, 255, 255, 0) 64%
-    ),
-    linear-gradient(155deg, #dcfce7 0%, #ffffff 50%, #fef9c3 100%);
-  background-size: 240% 240%, 100% 100%;
-  animation: softCanvasShimmer 8.5s ease-in-out infinite;
+  background: linear-gradient(125deg, #bbf7d0 0%, #fef08a 30%, #bfdbfe 60%, #fed7aa 85%, #ffffff 100%);
+  background-size: 320% 320%;
+  animation: fullColorFlow 11s ease-in-out infinite;
   color: #0f172a;
   border: 4px solid #16a34a;
   border-radius: 28px;
@@ -92,17 +174,9 @@
 .theme-rewards-3d {
   position: relative;
   min-height: 100vh;
-  background-color: #fff7ed;
-  background-image:
-    linear-gradient(
-      115deg,
-      rgba(255, 255, 255, 0) 36%,
-      rgba(255, 255, 255, 0.7) 50%,
-      rgba(255, 255, 255, 0) 64%
-    ),
-    linear-gradient(155deg, #fef3c7 0%, #ffffff 50%, #ffedd5 100%);
-  background-size: 240% 240%, 100% 100%;
-  animation: softCanvasShimmer 8.5s ease-in-out infinite;
+  background: linear-gradient(125deg, #fed7aa 0%, #fef08a 28%, #fecdd3 56%, #bbf7d0 82%, #ffffff 100%);
+  background-size: 320% 320%;
+  animation: fullColorFlow 11s ease-in-out infinite;
   color: #0f172a;
   border: 4px solid #ea580c;
   border-radius: 28px;
@@ -111,59 +185,41 @@
 .theme-admin-3d {
   position: relative;
   min-height: 100vh;
-  background-color: #f8fafc;
-  background-image:
-    linear-gradient(
-      115deg,
-      rgba(255, 255, 255, 0) 36%,
-      rgba(255, 255, 255, 0.7) 50%,
-      rgba(255, 255, 255, 0) 64%
-    ),
-    linear-gradient(155deg, #e0f2fe 0%, #ffffff 50%, #dcfce7 100%);
-  background-size: 240% 240%, 100% 100%;
-  animation: softCanvasShimmer 8.5s ease-in-out infinite;
+  background: linear-gradient(125deg, #bae6fd 0%, #bbf7d0 32%, #fef08a 65%, #ffffff 100%);
+  background-size: 320% 320%;
+  animation: fullColorFlow 11s ease-in-out infinite;
   color: #0f172a;
   border: 4px solid #0284c7;
   border-radius: 28px;
 }
 
-/* Smooth Shimmer Sweep Keyframes */
-@keyframes shimmerSweep3d {
-  0% {
-    transform: translateX(-140%) skewX(-20deg);
-  }
-  55%,
-  100% {
-    transform: translateX(240%) skewX(-20deg);
-  }
-}
-
-/* Solid Bold Typography (No Shadows) */
+/* Bold Colorful Typography (Zero Shadows) */
 .text-3d-title {
   color: #0f172a;
   letter-spacing: -0.025em;
+  animation: softPulsePop 4.5s ease-in-out infinite;
 }
 
 .text-3d-sub {
   color: #1e293b;
 }
 
-/* 100% Solid Opaque Boxes & Slabs — Zero Transparency */
+/* Rich Solid Boxes & Slabs with Animated Shimmer */
 .box-3d-slab,
 .box-3d-glass {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(160deg, #ffffff 0%, #f8fafc 100%);
+  background: linear-gradient(155deg, #ffffff 0%, #fef9c3 48%, #e0f2fe 100%);
   color: #0f172a;
   border-radius: 28px;
-  border: 2px solid #cbd5e1;
-  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
-  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  border: 3px solid #2563eb;
+  box-shadow: 0 10px 24px #cbd5e1;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 }
 
 .box-3d-glass {
-  background: linear-gradient(160deg, #ffffff 0%, #fefce8 100%);
-  border-color: #facc15;
+  background: linear-gradient(155deg, #ffffff 0%, #ffedd5 48%, #fef08a 100%);
+  border-color: #f97316;
 }
 
 .box-3d-slab::after,
@@ -172,32 +228,34 @@
   position: absolute;
   top: 0;
   left: 0;
-  width: 45%;
+  width: 50%;
   height: 100%;
   background: linear-gradient(
     90deg,
-    rgba(255, 255, 255, 0) 0%,
-    rgba(255, 255, 255, 0.65) 50%,
-    rgba(255, 255, 255, 0) 100%
+    #ffffff 0%,
+    #fef08a 50%,
+    #ffffff 100%
   );
-  animation: shimmerSweep3d 4.4s ease-in-out infinite;
+  opacity: 0.45;
+  animation: shimmerSweep3d 3.6s ease-in-out infinite;
   pointer-events: none;
 }
 
 .box-3d-slab:hover,
 .box-3d-glass:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 14px 30px rgba(15, 23, 42, 0.12);
+  transform: translateY(-4px) scale(1.01);
+  border-color: #ef4444;
+  box-shadow: 0 16px 32px #94a3b8;
 }
 
-/* Solid Glossy Buttons in Yellow, Green & Red */
+/* Vibrant Animated Glossy Buttons (Yellow, Green, Red) */
 .btn-3d-glossy {
   position: relative;
   overflow: hidden;
   border-radius: 9999px;
   font-weight: 900;
   cursor: pointer;
-  transition: transform 0.14s ease, box-shadow 0.14s ease;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
 }
 
 .btn-3d-glossy::after {
@@ -209,59 +267,54 @@
   height: 100%;
   background: linear-gradient(
     90deg,
-    rgba(255, 255, 255, 0) 0%,
-    rgba(255, 255, 255, 0.6) 50%,
-    rgba(255, 255, 255, 0) 100%
+    #ffffff 0%,
+    #fef9c3 50%,
+    #ffffff 100%
   );
-  animation: shimmerSweep3d 3.4s ease-in-out infinite;
+  opacity: 0.45;
+  animation: shimmerSweep3d 2.8s ease-in-out infinite;
   pointer-events: none;
 }
 
+.btn-3d-glossy:hover:not(:disabled) {
+  transform: translateY(-2px) scale(1.03);
+}
+
 .btn-3d-glossy:active:not(:disabled) {
-  transform: translateY(2px);
+  transform: translateY(2px) scale(0.98);
 }
 
 .btn-3d-amber {
-  background: linear-gradient(180deg, #fde047 0%, #facc15 52%, #f59e0b 100%);
+  background: linear-gradient(135deg, #fde047 0%, #facc15 45%, #f97316 100%);
   color: #0f172a;
-  border: 2px solid #eab308;
-  box-shadow: 0 6px 14px rgba(234, 179, 8, 0.25);
+  border: 2px solid #ea580c;
+  box-shadow: 0 6px 16px #fdba74;
 }
 
 .btn-3d-emerald {
-  background: linear-gradient(180deg, #4ade80 0%, #22c55e 52%, #16a34a 100%);
+  background: linear-gradient(135deg, #4ade80 0%, #22c55e 50%, #15803d 100%);
   color: #ffffff;
-  border: 2px solid #16a34a;
-  box-shadow: 0 6px 14px rgba(22, 163, 74, 0.25);
+  border: 2px solid #15803d;
+  box-shadow: 0 6px 16px #86efac;
 }
 
 .btn-3d-rose {
-  background: linear-gradient(180deg, #fb7185 0%, #ef4444 52%, #dc2626 100%);
+  background: linear-gradient(135deg, #fb7185 0%, #ef4444 50%, #b91c1c 100%);
   color: #ffffff;
-  border: 2px solid #dc2626;
-  box-shadow: 0 6px 14px rgba(220, 38, 38, 0.25);
+  border: 2px solid #b91c1c;
+  box-shadow: 0 6px 16px #fca5a5;
 }
 
-/* Solid Floating Paper Sheet Cards (Red, Blue, Green, Orange, Yellow, White-Sky) */
-@keyframes floatPaperSheet {
-  0%,
-  100% {
-    transform: translate3d(0px, 0px, 0px);
-  }
-  50% {
-    transform: translate3d(0px, -7px, 0px);
-  }
-}
-
+/* Floating Full-Color Animated Paper Sheet Cards */
 .paper-3d-sheet {
   position: relative;
   overflow: hidden;
   border-radius: 26px;
-  border-width: 2px;
+  border-width: 3px;
   border-style: solid;
-  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
-  animation: floatPaperSheet 4.4s ease-in-out infinite;
-  transition: transform 0.18s ease, box-shadow 0.18s ease;
+  box-shadow: 0 12px 26px #cbd5e1;
+  animation: floatPaperSheet 3.8s ease-in-out infinite;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .paper-3d-sheet::after {
@@ -269,52 +322,54 @@
   position: absolute;
   top: 0;
   left: 0;
-  width: 46%;
+  width: 50%;
   height: 100%;
   background: linear-gradient(
     90deg,
-    rgba(255, 255, 255, 0) 0%,
-    rgba(255, 255, 255, 0.65) 50%,
-    rgba(255, 255, 255, 0) 100%
+    #ffffff 0%,
+    #fef08a 50%,
+    #ffffff 100%
   );
-  animation: shimmerSweep3d 4.2s ease-in-out infinite;
+  opacity: 0.48;
+  animation: shimmerSweep3d 3.6s ease-in-out infinite;
   pointer-events: none;
 }
 
 .paper-3d-sheet:hover {
-  transform: translate3d(0px, -10px, 0px) scale(1.015);
-  box-shadow: 0 16px 32px rgba(15, 23, 42, 0.12);
+  transform: translate3d(0px, -11px, 0px) scale(1.025);
+  box-shadow: 0 18px 34px #94a3b8;
 }
 
+/* 6 Full-Color Solid Cards: Red, Blue, Green, Orange, Yellow, White-Sky */
 .paper-sheet-0 {
-  background: linear-gradient(155deg, #fff1f2 0%, #fecdd3 100%);
+  background: linear-gradient(155deg, #ffe4e6 0%, #fecdd3 55%, #fda4af 100%);
   border-color: #ef4444;
   animation-delay: 0s;
 }
 .paper-sheet-1 {
-  background: linear-gradient(155deg, #eff6ff 0%, #bfdbfe 100%);
+  background: linear-gradient(155deg, #dbeafe 0%, #bfdbfe 55%, #93c5fd 100%);
   border-color: #2563eb;
-  animation-delay: -0.7s;
+  animation-delay: -0.6s;
 }
 .paper-sheet-2 {
-  background: linear-gradient(155deg, #f0fdf4 0%, #bbf7d0 100%);
+  background: linear-gradient(155deg, #dcfce7 0%, #bbf7d0 55%, #86efac 100%);
   border-color: #16a34a;
-  animation-delay: -1.4s;
+  animation-delay: -1.2s;
 }
 .paper-sheet-3 {
-  background: linear-gradient(155deg, #fff7ed 0%, #fed7aa 100%);
+  background: linear-gradient(155deg, #ffedd5 0%, #fed7aa 55%, #fdba74 100%);
   border-color: #f97316;
-  animation-delay: -2.1s;
+  animation-delay: -1.8s;
 }
 .paper-sheet-4 {
-  background: linear-gradient(155deg, #fefce8 0%, #fef08a 100%);
+  background: linear-gradient(155deg, #fef9c3 0%, #fef08a 55%, #fde047 100%);
   border-color: #eab308;
-  animation-delay: -2.8s;
+  animation-delay: -2.4s;
 }
 .paper-sheet-5 {
-  background: linear-gradient(155deg, #ffffff 0%, #e0f2fe 100%);
+  background: linear-gradient(155deg, #ffffff 0%, #e0f2fe 55%, #bae6fd 100%);
   border-color: #0284c7;
-  animation-delay: -3.5s;
+  animation-delay: -3s;
 }
 
 /* Bold Big Smooth Shadow-Free Subject Titles */

@@ -13,7 +13,9 @@ import {
   MinusCircle,
   PlusCircle,
   RefreshCw,
+  RotateCcw,
   ShieldCheck,
+  Trash2,
 } from "lucide-react";
 import { TopHud } from "@/components/TopHud";
 import { ADMIN_GATE_TOKEN_KEY, ADMIN_PWD_UNLOCKED_KEY } from "@/app/vikrant/page";
@@ -114,32 +116,32 @@ export default function AdminPanelPage() {
 
   if (!pwdVerified) {
     return (
-      <div className="theme-admin-3d flex min-h-screen items-center justify-center px-4 py-8 text-stone-900">
+      <div className="theme-admin-3d flex min-h-screen items-center justify-center px-4 py-8 text-slate-950">
         <div className="box-3d-slab w-full max-w-md space-y-5 p-6">
-          <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 rounded-lg bg-teal-200 px-3 py-1 text-xs font-black text-teal-950">
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-xl border-2 border-teal-600 bg-teal-100 px-3 py-1 text-xs font-black text-teal-950">
               <ShieldCheck className="h-4 w-4" />
               <span>सुरक्षित एडमिन गेट</span>
             </span>
-            <span className="inline-flex items-center gap-1 rounded-lg bg-amber-200 px-3 py-1 text-xs font-black text-amber-950">
+            <span className="inline-flex items-center gap-1 rounded-xl border-2 border-amber-500 bg-amber-100 px-3 py-1 text-xs font-black text-amber-950">
               <Lock className="h-3.5 w-3.5" />
               <span>पासवर्ड आवश्यक</span>
             </span>
           </div>
 
           <div>
-            <h1 className="text-2xl font-black text-stone-900">
+            <h1 className="text-3d-title text-2xl font-black text-slate-950">
               एडमिन पासवर्ड दर्ज करें
             </h1>
-            <p className="mt-1 text-sm font-bold text-stone-600">
+            <p className="text-3d-sub mt-1 text-sm font-bold text-slate-700">
               एडमिन पैनल खोलने के लिए पासवर्ड डालें।
             </p>
           </div>
 
           <form onSubmit={handlePasswordSubmit} className="space-y-4">
             <div>
-              <label className="mb-1 flex items-center gap-1.5 text-xs font-black text-stone-900">
-                <KeyRound className="h-3.5 w-3.5 text-teal-700" />
+              <label className="mb-1 flex items-center gap-1.5 text-xs font-black text-slate-950">
+                <KeyRound className="h-3.5 w-3.5 text-blue-700" />
                 <span>पासवर्ड</span>
               </label>
               <input
@@ -150,12 +152,12 @@ export default function AdminPanelPage() {
                 placeholder="••••••"
                 required
                 autoFocus
-                className="w-full rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm font-black tracking-widest text-stone-900 focus:border-teal-700 focus:outline-none"
+                className="w-full rounded-2xl border-2 border-blue-500 bg-white px-4 py-2.5 text-sm font-black tracking-widest text-slate-950 focus:border-red-500 focus:outline-none"
               />
             </div>
 
             {pwdError && (
-              <div className="rounded-xl bg-rose-200 px-4 py-2.5 text-xs font-black text-rose-950">
+              <div className="rounded-2xl border-2 border-red-500 bg-red-100 px-4 py-2.5 text-xs font-black text-red-950">
                 {pwdError}
               </div>
             )}
@@ -180,6 +182,7 @@ export default function AdminPanelPage() {
   );
   const redemptions = state.redemptions || [];
   const broadcasts = state.broadcastHistory || [];
+  const dismissedIds = state.dismissedRedeemIds ?? [];
 
   function persistAll(
     nextState: LocalPlayerState,
@@ -189,7 +192,7 @@ export default function AdminPanelPage() {
     setState(nextState);
     setHistoryList(nextHistory);
     setStatusBanner(bannerText);
-    syncAccountProgress(nextState);
+    void syncAccountProgress(nextState);
     if (typeof window !== "undefined") {
       window.localStorage.setItem(ADMIN_HISTORY_KEY, JSON.stringify(nextHistory));
     }
@@ -273,6 +276,46 @@ export default function AdminPanelPage() {
     );
   }
 
+  function handleRemoveRedeemCard(item: RedemptionItem) {
+    if (!state) return;
+    const nextDismissed = Array.from(
+      new Set([...(state.dismissedRedeemIds ?? []), item.id])
+    );
+    const updated: LocalPlayerState = {
+      ...state,
+      dismissedRedeemIds: nextDismissed,
+    };
+    const nextHist = appendHistory(
+      `रिडीम कार्ड हटाया गया (${item.tierLabel} • कोड: ${item.giftCode || "N/A"})`,
+      0
+    );
+    persistAll(
+      updated,
+      nextHist,
+      `${item.tierLabel} का रिडीम कोड कार्ड रिवॉर्ड पेज से हटा दिया गया है।`
+    );
+  }
+
+  function handleRestoreRedeemCard(item: RedemptionItem) {
+    if (!state) return;
+    const nextDismissed = (state.dismissedRedeemIds ?? []).filter(
+      (id) => id !== item.id
+    );
+    const updated: LocalPlayerState = {
+      ...state,
+      dismissedRedeemIds: nextDismissed,
+    };
+    const nextHist = appendHistory(
+      `रिडीम कार्ड वापस चालू किया गया (${item.tierLabel} • कोड: ${item.giftCode || "N/A"})`,
+      0
+    );
+    persistAll(
+      updated,
+      nextHist,
+      `${item.tierLabel} का रिडीम कोड कार्ड रिवॉर्ड पेज पर वापस दिखा दिया गया है।`
+    );
+  }
+
   function handleDelayRefund(item: RedemptionItem) {
     if (!state) return;
     const days = Math.max(1, Number(delayDaysMap[item.id]) || 2);
@@ -344,20 +387,20 @@ export default function AdminPanelPage() {
   }
 
   return (
-    <div className="theme-admin-3d min-h-screen text-stone-900">
+    <div className="theme-admin-3d min-h-screen text-slate-950">
       <TopHud state={state} />
 
       <main className="mx-auto max-w-6xl space-y-7 px-4 py-7">
         <div className="box-3d-slab flex flex-wrap items-center justify-between gap-4 p-6">
           <div>
-            <div className="inline-flex items-center gap-1.5 rounded-lg bg-teal-200 px-3 py-1 text-xs font-black text-teal-950">
+            <div className="inline-flex items-center gap-1.5 rounded-xl border-2 border-teal-600 bg-teal-100 px-3 py-1 text-xs font-black text-teal-950">
               <ShieldCheck className="h-4 w-4" />
-              <span>3D एडमिन कंसोल</span>
+              <span>एडमिन कंसोल</span>
             </div>
-            <h1 className="mt-2 text-2xl sm:text-3xl font-black text-stone-900">
+            <h1 className="text-3d-title mt-2 text-2xl sm:text-3xl font-black text-slate-950">
               यूज़र स्टेटस: {state.studentName}
             </h1>
-            <p className="text-xs sm:text-sm font-bold text-stone-600">
+            <p className="text-3d-sub text-xs sm:text-sm font-bold text-slate-700">
               स्थिति: <strong>Genuine</strong> • कुल सिक्के:{" "}
               <strong>{state.totalCoins}</strong> • आज के सिक्के:{" "}
               <strong>
@@ -381,14 +424,14 @@ export default function AdminPanelPage() {
         </div>
 
         {statusBanner && (
-          <div className="box-3d-glass px-4 py-3 text-xs sm:text-sm font-black text-white">
+          <div className="box-3d-glass px-4 py-3 text-xs sm:text-sm font-black text-slate-950">
             {statusBanner}
           </div>
         )}
 
         <section className="box-3d-slab space-y-4 p-6">
-          <div className="flex items-center gap-2 text-lg font-black text-stone-900">
-            <Coins className="h-5 w-5 text-amber-700" />
+          <div className="flex items-center gap-2 text-lg font-black text-slate-950">
+            <Coins className="h-5 w-5 text-amber-600" />
             <h2>सिक्के जोड़ें या घटाएँ (Coins Control)</h2>
           </div>
 
@@ -398,14 +441,14 @@ export default function AdminPanelPage() {
               min={1}
               value={coinDeltaInput}
               onChange={(e) => setCoinDeltaInput(Number(e.target.value))}
-              className="rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-sm font-black text-stone-900"
+              className="rounded-2xl border-2 border-blue-500 bg-white px-3.5 py-2 text-sm font-black text-slate-950"
               placeholder="सिक्कों की संख्या"
             />
             <input
               type="text"
               value={coinReason}
               onChange={(e) => setCoinReason(e.target.value)}
-              className="rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-sm font-bold text-stone-900"
+              className="rounded-2xl border-2 border-blue-500 bg-white px-3.5 py-2 text-sm font-bold text-slate-950"
               placeholder="कारण लिखें"
             />
             <div className="flex gap-2">
@@ -430,13 +473,13 @@ export default function AdminPanelPage() {
         </section>
 
         <section className="box-3d-slab space-y-4 p-6">
-          <div className="flex items-center gap-2 text-lg font-black text-stone-900">
-            <Gift className="h-5 w-5 text-amber-700" />
-            <h2>रिडीम अनुरोध व कोड दिखने का समय चुनें</h2>
+          <div className="flex items-center gap-2 text-lg font-black text-slate-950">
+            <Gift className="h-5 w-5 text-orange-600" />
+            <h2>रिडीम अनुरोध, कोड समय व कार्ड हटाएँ</h2>
           </div>
 
           {redemptions.length === 0 ? (
-            <p className="text-sm font-bold text-stone-600">
+            <p className="text-sm font-bold text-slate-700">
               अभी कोई रिडीम अनुरोध दर्ज नहीं है।
             </p>
           ) : (
@@ -446,23 +489,37 @@ export default function AdminPanelPage() {
                   visibilityModeMap[item.id] ??
                   item.codeVisibilityMode ??
                   "now";
+                const isCardRemoved = dismissedIds.includes(item.id);
 
                 return (
                   <div
                     key={item.id}
-                    className="space-y-3 rounded-2xl border border-stone-300 bg-white/85 p-4 shadow-sm"
+                    className={`space-y-3 rounded-2xl border-2 p-4 ${
+                      isCardRemoved
+                        ? "border-red-500 bg-red-50"
+                        : "border-blue-400 bg-white"
+                    }`}
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-black">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-black text-slate-950">
                       <span>
                         {item.tierLabel} ({item.coinsSpent} सिक्के) — {item.date}
                       </span>
-                      <span className="rounded-lg bg-amber-200 px-3 py-1 text-xs font-black text-amber-950">
-                        स्थिति: {item.status}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="rounded-xl border border-amber-500 bg-amber-100 px-3 py-1 text-xs font-black text-amber-950">
+                          स्थिति: {item.status}
+                        </span>
+                        <span
+                          className={`rounded-xl px-3 py-1 text-xs font-black text-white ${
+                            isCardRemoved ? "bg-red-600" : "bg-green-600"
+                          }`}
+                        >
+                          {isCardRemoved ? "कार्ड हटाया गया" : "कार्ड सक्रिय"}
+                        </span>
+                      </div>
                     </div>
 
                     {item.delayNotice && (
-                      <p className="text-xs font-extrabold text-rose-800">
+                      <p className="text-xs font-extrabold text-red-800">
                         {item.delayNotice}
                       </p>
                     )}
@@ -478,7 +535,7 @@ export default function AdminPanelPage() {
                           }))
                         }
                         placeholder="गिफ्ट कोड दर्ज करें"
-                        className="rounded-xl border border-stone-300 bg-[#f8fafc] px-3 py-2 text-xs sm:text-sm font-bold"
+                        className="rounded-2xl border-2 border-blue-400 bg-white px-3 py-2 text-xs sm:text-sm font-bold text-slate-950"
                       />
 
                       <select
@@ -489,7 +546,7 @@ export default function AdminPanelPage() {
                             [item.id]: e.target.value as CodeVisibilityMode,
                           }))
                         }
-                        className="rounded-xl border border-stone-300 bg-[#f8fafc] px-3 py-2 text-xs sm:text-sm font-black text-stone-900"
+                        className="rounded-2xl border-2 border-blue-400 bg-white px-3 py-2 text-xs sm:text-sm font-black text-slate-950"
                       >
                         <option value="now">
                           अभी से दिखाएँ (Current Time से)
@@ -509,27 +566,49 @@ export default function AdminPanelPage() {
                       </button>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2 pt-1">
-                      <input
-                        type="number"
-                        min={1}
-                        value={delayDaysMap[item.id] ?? item.delayDays ?? 2}
-                        onChange={(e) =>
-                          setDelayDaysMap((prev) => ({
-                            ...prev,
-                            [item.id]: Number(e.target.value),
-                          }))
-                        }
-                        className="w-20 rounded-xl border border-stone-300 bg-[#f8fafc] px-2.5 py-2 text-xs sm:text-sm font-black"
-                        title="देरी के दिन"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => handleDelayRefund(item)}
-                        className="btn-3d-glossy btn-3d-amber px-3.5 py-2 text-xs"
-                      >
-                        देरी संदेश + सिक्के वापस जोड़ें
-                      </button>
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <input
+                          type="number"
+                          min={1}
+                          value={delayDaysMap[item.id] ?? item.delayDays ?? 2}
+                          onChange={(e) =>
+                            setDelayDaysMap((prev) => ({
+                              ...prev,
+                              [item.id]: Number(e.target.value),
+                            }))
+                          }
+                          className="w-20 rounded-2xl border-2 border-orange-400 bg-white px-2.5 py-2 text-xs sm:text-sm font-black text-slate-950"
+                          title="देरी के दिन"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleDelayRefund(item)}
+                          className="btn-3d-glossy btn-3d-amber px-3.5 py-2 text-xs"
+                        >
+                          देरी संदेश + सिक्के वापस जोड़ें
+                        </button>
+                      </div>
+
+                      {!isCardRemoved ? (
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveRedeemCard(item)}
+                          className="btn-3d-glossy btn-3d-rose inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-black"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          <span>कार्ड हटाएँ</span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => handleRestoreRedeemCard(item)}
+                          className="btn-3d-glossy btn-3d-emerald inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-black"
+                        >
+                          <RotateCcw className="h-3.5 w-3.5" />
+                          <span>कार्ड वापस दिखाएँ</span>
+                        </button>
+                      )}
                     </div>
                   </div>
                 );
@@ -539,8 +618,8 @@ export default function AdminPanelPage() {
         </section>
 
         <section className="box-3d-slab space-y-4 p-6">
-          <div className="flex items-center gap-2 text-lg font-black text-stone-900">
-            <Megaphone className="h-5 w-5 text-teal-700" />
+          <div className="flex items-center gap-2 text-lg font-black text-slate-950">
+            <Megaphone className="h-5 w-5 text-red-600" />
             <h2>होमस्क्रीन संदेश (24 घंटे तक ऊपर दिखेगा, यहाँ स्थायी सेव)</h2>
           </div>
 
@@ -553,7 +632,7 @@ export default function AdminPanelPage() {
               value={broadcastText}
               onChange={(e) => setBroadcastText(e.target.value)}
               placeholder="होमस्क्रीन पर दिखाने वाला संदेश लिखें..."
-              className="flex-1 rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm font-bold text-stone-900"
+              className="flex-1 rounded-2xl border-2 border-blue-500 bg-white px-4 py-2.5 text-sm font-bold text-slate-950"
             />
             <button
               type="submit"
@@ -569,10 +648,10 @@ export default function AdminPanelPage() {
               return (
                 <div
                   key={b.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-stone-100 px-3.5 py-2.5 text-xs font-bold"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs font-bold"
                 >
-                  <span className="font-black text-stone-900">{b.message}</span>
-                  <span className="text-stone-600">
+                  <span className="font-black text-slate-950">{b.message}</span>
+                  <span className="text-slate-700">
                     {b.createdAt} •{" "}
                     {expired
                       ? "24 घंटे पूरे (एडमिन लॉग में सुरक्षित)"
@@ -585,25 +664,25 @@ export default function AdminPanelPage() {
         </section>
 
         <section className="box-3d-slab space-y-4 p-6">
-          <div className="flex items-center gap-2 text-lg font-black text-stone-900">
-            <History className="h-5 w-5 text-teal-700" />
+          <div className="flex items-center gap-2 text-lg font-black text-slate-950">
+            <History className="h-5 w-5 text-blue-700" />
             <h2>संपूर्ण प्रोग्रेस इतिहास (आज, आगे व ऑल-टाइम)</h2>
           </div>
 
-          <div className="grid gap-3 text-xs font-black sm:grid-cols-3">
-            <div className="rounded-xl bg-stone-100 p-3">
+          <div className="grid gap-3 text-xs font-black sm:grid-cols-3 text-slate-950">
+            <div className="rounded-2xl border-2 border-blue-400 bg-blue-50 p-3">
               आज के लॉग: {todayLogs.length}
             </div>
-            <div className="rounded-xl bg-stone-100 p-3">
+            <div className="rounded-2xl border-2 border-orange-400 bg-orange-50 p-3">
               आगे/शेड्यूल लॉग: {upcomingOrScheduledLogs.length}
             </div>
-            <div className="rounded-xl bg-stone-100 p-3">
+            <div className="rounded-2xl border-2 border-green-500 bg-green-50 p-3">
               कुल ऑल-टाइम लॉग: {historyList.length}
             </div>
           </div>
 
           {historyList.length === 0 ? (
-            <p className="text-sm font-bold text-stone-600">
+            <p className="text-sm font-bold text-slate-700">
               अभी कोई इतिहास लॉग दर्ज नहीं हुआ है।
             </p>
           ) : (
@@ -611,16 +690,16 @@ export default function AdminPanelPage() {
               {historyList.map((entry) => (
                 <div
                   key={entry.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-stone-200 bg-white px-4 py-2.5 text-xs sm:text-sm font-bold"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-slate-200 bg-white px-4 py-2.5 text-xs sm:text-sm font-bold"
                 >
-                  <span className="font-black text-stone-900">
+                  <span className="font-black text-slate-950">
                     {entry.summary}{" "}
                     {entry.coinDelta !== 0 && (
                       <span
                         className={
                           entry.coinDelta > 0
-                            ? "text-emerald-700"
-                            : "text-rose-700"
+                            ? "text-green-700"
+                            : "text-red-700"
                         }
                       >
                         (
@@ -631,7 +710,7 @@ export default function AdminPanelPage() {
                       </span>
                     )}
                   </span>
-                  <span className="inline-flex items-center gap-1 text-xs font-extrabold text-stone-600">
+                  <span className="inline-flex items-center gap-1 text-xs font-extrabold text-slate-700">
                     <Clock className="h-3.5 w-3.5" />
                     <span>{entry.dateTime}</span>
                   </span>
