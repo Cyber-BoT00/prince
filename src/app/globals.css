@@ -1,185 +1,350 @@
 @import "tailwindcss";
 
-@keyframes metallicSweep {
-  0% {
-    transform: translateX(-140%) skewX(-22deg);
+@layer base {
+  html,
+  body {
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    overflow-x: hidden;
+    min-height: 100%;
+    background-color: #ffffff;
+    color: #0f172a;
+    border-radius: 28px;
   }
-  60%,
-  100% {
-    transform: translateX(240%) skewX(-22deg);
+
+  * {
+    text-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
   }
 }
 
-@keyframes sundayPulse {
+/* Soft Moving Light Sweep Across Solid Multi-Color Canvas */
+@keyframes softCanvasShimmer {
+  0% {
+    background-position: -120% 0%;
+  }
+  50% {
+    background-position: 120% 100%;
+  }
+  100% {
+    background-position: 240% 0%;
+  }
+}
+
+/* Solid Opaque Rich Page Backgrounds (Yellow, Blue, Green, White, Orange, Red) */
+.theme-home-3d {
+  position: relative;
+  min-height: 100vh;
+  background-color: #fffbeb;
+  background-image:
+    linear-gradient(
+      115deg,
+      rgba(255, 255, 255, 0) 36%,
+      rgba(255, 255, 255, 0.7) 50%,
+      rgba(255, 255, 255, 0) 64%
+    ),
+    linear-gradient(155deg, #fef9c3 0%, #ffffff 48%, #dbeafe 100%);
+  background-size: 240% 240%, 100% 100%;
+  animation: softCanvasShimmer 8.5s ease-in-out infinite;
+  color: #0f172a;
+  border: 4px solid #dc2626;
+  border-radius: 28px;
+}
+
+.theme-subjects-3d {
+  position: relative;
+  min-height: 100vh;
+  background-color: #eff6ff;
+  background-image:
+    linear-gradient(
+      115deg,
+      rgba(255, 255, 255, 0) 36%,
+      rgba(255, 255, 255, 0.7) 50%,
+      rgba(255, 255, 255, 0) 64%
+    ),
+    linear-gradient(155deg, #dbeafe 0%, #ffffff 50%, #dcfce7 100%);
+  background-size: 240% 240%, 100% 100%;
+  animation: softCanvasShimmer 8.5s ease-in-out infinite;
+  color: #0f172a;
+  border: 4px solid #2563eb;
+  border-radius: 28px;
+}
+
+.theme-subject-play-3d {
+  position: relative;
+  min-height: 100vh;
+  background-color: #f0fdf4;
+  background-image:
+    linear-gradient(
+      115deg,
+      rgba(255, 255, 255, 0) 36%,
+      rgba(255, 255, 255, 0.7) 50%,
+      rgba(255, 255, 255, 0) 64%
+    ),
+    linear-gradient(155deg, #dcfce7 0%, #ffffff 50%, #fef9c3 100%);
+  background-size: 240% 240%, 100% 100%;
+  animation: softCanvasShimmer 8.5s ease-in-out infinite;
+  color: #0f172a;
+  border: 4px solid #16a34a;
+  border-radius: 28px;
+}
+
+.theme-rewards-3d {
+  position: relative;
+  min-height: 100vh;
+  background-color: #fff7ed;
+  background-image:
+    linear-gradient(
+      115deg,
+      rgba(255, 255, 255, 0) 36%,
+      rgba(255, 255, 255, 0.7) 50%,
+      rgba(255, 255, 255, 0) 64%
+    ),
+    linear-gradient(155deg, #fef3c7 0%, #ffffff 50%, #ffedd5 100%);
+  background-size: 240% 240%, 100% 100%;
+  animation: softCanvasShimmer 8.5s ease-in-out infinite;
+  color: #0f172a;
+  border: 4px solid #ea580c;
+  border-radius: 28px;
+}
+
+.theme-admin-3d {
+  position: relative;
+  min-height: 100vh;
+  background-color: #f8fafc;
+  background-image:
+    linear-gradient(
+      115deg,
+      rgba(255, 255, 255, 0) 36%,
+      rgba(255, 255, 255, 0.7) 50%,
+      rgba(255, 255, 255, 0) 64%
+    ),
+    linear-gradient(155deg, #e0f2fe 0%, #ffffff 50%, #dcfce7 100%);
+  background-size: 240% 240%, 100% 100%;
+  animation: softCanvasShimmer 8.5s ease-in-out infinite;
+  color: #0f172a;
+  border: 4px solid #0284c7;
+  border-radius: 28px;
+}
+
+/* Smooth Shimmer Sweep Keyframes */
+@keyframes shimmerSweep3d {
+  0% {
+    transform: translateX(-140%) skewX(-20deg);
+  }
+  55%,
+  100% {
+    transform: translateX(240%) skewX(-20deg);
+  }
+}
+
+/* Solid Bold Typography (No Shadows) */
+.text-3d-title {
+  color: #0f172a;
+  letter-spacing: -0.025em;
+}
+
+.text-3d-sub {
+  color: #1e293b;
+}
+
+/* 100% Solid Opaque Boxes & Slabs — Zero Transparency */
+.box-3d-slab,
+.box-3d-glass {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(160deg, #ffffff 0%, #f8fafc 100%);
+  color: #0f172a;
+  border-radius: 28px;
+  border: 2px solid #cbd5e1;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.box-3d-glass {
+  background: linear-gradient(160deg, #ffffff 0%, #fefce8 100%);
+  border-color: #facc15;
+}
+
+.box-3d-slab::after,
+.box-3d-glass::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 45%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.65) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  animation: shimmerSweep3d 4.4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.box-3d-slab:hover,
+.box-3d-glass:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 30px rgba(15, 23, 42, 0.12);
+}
+
+/* Solid Glossy Buttons in Yellow, Green & Red */
+.btn-3d-glossy {
+  position: relative;
+  overflow: hidden;
+  border-radius: 9999px;
+  font-weight: 900;
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.btn-3d-glossy::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 55%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.6) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  animation: shimmerSweep3d 3.4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.btn-3d-glossy:active:not(:disabled) {
+  transform: translateY(2px);
+}
+
+.btn-3d-amber {
+  background: linear-gradient(180deg, #fde047 0%, #facc15 52%, #f59e0b 100%);
+  color: #0f172a;
+  border: 2px solid #eab308;
+  box-shadow: 0 6px 14px rgba(234, 179, 8, 0.25);
+}
+
+.btn-3d-emerald {
+  background: linear-gradient(180deg, #4ade80 0%, #22c55e 52%, #16a34a 100%);
+  color: #ffffff;
+  border: 2px solid #16a34a;
+  box-shadow: 0 6px 14px rgba(22, 163, 74, 0.25);
+}
+
+.btn-3d-rose {
+  background: linear-gradient(180deg, #fb7185 0%, #ef4444 52%, #dc2626 100%);
+  color: #ffffff;
+  border: 2px solid #dc2626;
+  box-shadow: 0 6px 14px rgba(220, 38, 38, 0.25);
+}
+
+/* Solid Floating Paper Sheet Cards (Red, Blue, Green, Orange, Yellow, White-Sky) */
+@keyframes floatPaperSheet {
   0%,
   100% {
-    box-shadow:
-      0 0 0 2px rgba(217, 119, 6, 0.35),
-      0 12px 24px -8px rgba(180, 83, 9, 0.22);
+    transform: translate3d(0px, 0px, 0px);
   }
   50% {
-    box-shadow:
-      0 0 0 3px rgba(13, 148, 136, 0.45),
-      0 14px 28px -8px rgba(13, 148, 136, 0.25);
+    transform: translate3d(0px, -7px, 0px);
   }
 }
 
-@keyframes coinSpin3d {
-  0% {
-    transform: perspective(700px) rotateY(0deg) scale(0.85);
-  }
-  50% {
-    transform: perspective(700px) rotateY(180deg) scale(1.15);
-  }
-  100% {
-    transform: perspective(700px) rotateY(360deg) scale(1);
-  }
+.paper-3d-sheet {
+  position: relative;
+  overflow: hidden;
+  border-radius: 26px;
+  border-width: 2px;
+  border-style: solid;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+  animation: floatPaperSheet 4.4s ease-in-out infinite;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
 
-@keyframes deltaToCoinsHud {
-  0% {
-    opacity: 0;
-    transform: translate(-50%, 36px) scale(0.75);
-  }
-  20% {
-    opacity: 1;
-    transform: translate(-50%, 10px) scale(1.12);
-  }
-  80% {
-    opacity: 1;
-    transform: translate(-50%, -44px) scale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: translate(-50%, -68px) scale(0.88);
-  }
+.paper-3d-sheet::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 46%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.65) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  animation: shimmerSweep3d 4.2s ease-in-out infinite;
+  pointer-events: none;
 }
 
-@keyframes hudPulsePop {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.12);
-  }
+.paper-3d-sheet:hover {
+  transform: translate3d(0px, -10px, 0px) scale(1.015);
+  box-shadow: 0 16px 32px rgba(15, 23, 42, 0.12);
 }
 
-@layer utilities {
-  .eye-safe-bg {
-    background:
-      radial-gradient(circle at 12% 10%, rgba(13, 148, 136, 0.14), transparent 38%),
-      radial-gradient(circle at 88% 14%, rgba(217, 119, 6, 0.14), transparent 40%),
-      radial-gradient(circle at 50% 95%, rgba(124, 58, 237, 0.11), transparent 45%),
-      linear-gradient(180deg, #e7efe9 0%, #efece3 54%, #ece4d6 100%);
-  }
+.paper-sheet-0 {
+  background: linear-gradient(155deg, #fff1f2 0%, #fecdd3 100%);
+  border-color: #ef4444;
+  animation-delay: 0s;
+}
+.paper-sheet-1 {
+  background: linear-gradient(155deg, #eff6ff 0%, #bfdbfe 100%);
+  border-color: #2563eb;
+  animation-delay: -0.7s;
+}
+.paper-sheet-2 {
+  background: linear-gradient(155deg, #f0fdf4 0%, #bbf7d0 100%);
+  border-color: #16a34a;
+  animation-delay: -1.4s;
+}
+.paper-sheet-3 {
+  background: linear-gradient(155deg, #fff7ed 0%, #fed7aa 100%);
+  border-color: #f97316;
+  animation-delay: -2.1s;
+}
+.paper-sheet-4 {
+  background: linear-gradient(155deg, #fefce8 0%, #fef08a 100%);
+  border-color: #eab308;
+  animation-delay: -2.8s;
+}
+.paper-sheet-5 {
+  background: linear-gradient(155deg, #ffffff 0%, #e0f2fe 100%);
+  border-color: #0284c7;
+  animation-delay: -3.5s;
+}
 
-  .eye-safe-card {
-    background: linear-gradient(165deg, #f3f1ea 0%, #eae6dc 100%);
-    border-radius: 24px;
-    border: 1.5px solid rgba(120, 113, 108, 0.25);
-    box-shadow: 0 8px 24px -6px rgba(41, 37, 36, 0.12);
-    transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
-  }
+/* Bold Big Smooth Shadow-Free Subject Titles */
+.text-3d-subject-0,
+.text-3d-subject-1,
+.text-3d-subject-2,
+.text-3d-subject-3,
+.text-3d-subject-4,
+.text-3d-subject-5 {
+  font-size: 1.75rem;
+  line-height: 1.15;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
 
-  .eye-safe-card:hover {
-    transform: translateY(-2px);
-    border-color: rgba(13, 148, 136, 0.45);
-    box-shadow: 0 12px 28px -6px rgba(41, 37, 36, 0.16);
-  }
-
-  .sunday-excited-card {
-    background: linear-gradient(135deg, #fef3c7 0%, #d1fae5 58%, #fae8ff 100%);
-    border-radius: 24px;
-    border: 1.5px solid rgba(217, 119, 6, 0.55);
-    animation: sundayPulse 2.4s ease-in-out infinite;
-  }
-
-  .btn-3d-rich {
-    border-radius: 16px;
-    transition: transform 0.12s ease, filter 0.15s ease, background-color 0.15s ease;
-  }
-
-  .btn-3d-rich:hover:not(:disabled) {
-    transform: translateY(-1px);
-    filter: brightness(1.03);
-  }
-
-  .btn-3d-rich:active:not(:disabled) {
-    transform: scale(0.98);
-  }
-
-  .btn-indigo-3d {
-    background: linear-gradient(180deg, #0d9488 0%, #0f766e 100%);
-    color: #f8fafc;
-    box-shadow: 0 4px 12px -2px rgba(15, 118, 110, 0.28);
-  }
-
-  .btn-gold-3d {
-    background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
-    color: #1c1917;
-    box-shadow: 0 4px 12px -2px rgba(217, 119, 6, 0.28);
-  }
-
-  .btn-emerald-3d {
-    background: linear-gradient(180deg, #10b981 0%, #047857 100%);
-    color: #f8fafc;
-    box-shadow: 0 4px 12px -2px rgba(4, 120, 87, 0.26);
-  }
-
-  .btn-coral-3d {
-    background: linear-gradient(180deg, #e11d48 0%, #9f1239 100%);
-    color: #f8fafc;
-    box-shadow: 0 4px 12px -2px rgba(159, 18, 57, 0.25);
-  }
-
-  .giftcard-metallic {
-    position: relative;
-    overflow: hidden;
-    border-radius: 22px;
-    border: 1.5px solid rgba(120, 113, 108, 0.28);
-    background: linear-gradient(145deg, #f3efe6 0%, #e7e1d5 60%, #dfd7c8 100%);
-    box-shadow: 0 10px 26px -8px rgba(41, 37, 36, 0.16);
-    transition: transform 0.15s ease, box-shadow 0.15s ease;
-  }
-
-  .giftcard-metallic:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 14px 32px -8px rgba(15, 118, 110, 0.22);
-  }
-
-  .giftcard-metallic::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    width: 48%;
-    background: linear-gradient(
-      90deg,
-      transparent 0%,
-      rgba(255, 255, 255, 0.1) 25%,
-      rgba(255, 255, 255, 0.62) 50%,
-      rgba(255, 255, 255, 0.1) 75%,
-      transparent 100%
-    );
-    animation: metallicSweep 3.2s ease-in-out infinite;
-    pointer-events: none;
-  }
-
-  .coin-3d-celebrate {
-    transform-style: preserve-3d;
-    animation: coinSpin3d 0.75s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  .coin-delta-fly {
-    position: fixed;
-    top: 76px;
-    left: 50%;
-    z-index: 60;
-    pointer-events: none;
-    animation: deltaToCoinsHud 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  }
-
-  .hud-coins-pop {
-    animation: hudPulsePop 0.55s ease;
-  }
+.text-3d-subject-0 {
+  color: #dc2626;
+}
+.text-3d-subject-1 {
+  color: #1d4ed8;
+}
+.text-3d-subject-2 {
+  color: #15803d;
+}
+.text-3d-subject-3 {
+  color: #ea580c;
+}
+.text-3d-subject-4 {
+  color: #ca8a04;
+}
+.text-3d-subject-5 {
+  color: #0369a1;
 }

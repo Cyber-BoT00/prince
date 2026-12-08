@@ -1,166 +1,125 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  Coins,
-  Flame,
-  Gift,
-  Home,
-  Layers,
-  LogOut,
-  Settings,
-} from "lucide-react";
-import { LocalPlayerState } from "@/lib/gameRules";
+import { Flame, Gift, Home, Layers, LogOut } from "lucide-react";
 import { logoutPlayer } from "@/lib/auth";
+import { LocalPlayerState } from "@/lib/gameRules";
+import { GlbStage3D } from "@/components/GlbStage3D";
+import { CoinBurstOverlay } from "@/components/CoinBurstOverlay";
 
-export interface CoinDeltaEvent {
-  id: number;
-  delta: number;
-  note: string;
+interface TopHudProps {
+  state: LocalPlayerState;
 }
 
 export function HindiAksharMark({
-  className = "h-7 w-7",
+  className = "h-7 w-7 text-xs",
 }: {
   className?: string;
 }) {
   return (
     <span
+      className={`inline-flex items-center justify-center rounded-xl bg-gradient-to-br from-yellow-400 via-orange-500 to-red-500 font-black text-white ${className}`}
       aria-hidden="true"
-      className={`inline-flex shrink-0 items-center justify-center rounded-lg bg-amber-300 font-black text-stone-950 ${className}`}
     >
-      अ
+      क6
     </span>
   );
 }
 
-export function TopHud({
-  state,
-  coinEvent,
-}: {
-  state: LocalPlayerState;
-  coinEvent?: CoinDeltaEvent | null;
-}) {
-  const pathname = usePathname();
-  const [pulseHud, setPulseHud] = useState(false);
+export function Coin3DIcon({ className = "h-6 w-6" }: { className?: string }) {
+  return (
+    <GlbStage3D
+      modelUrl="/models/coin.glb"
+      className={className}
+      spinSpeed={2.2}
+      bobAmplitude={0.03}
+      scaleMultiplier={1.75}
+      cameraDistance={2.5}
+      goldenTint
+    />
+  );
+}
 
-  useEffect(() => {
-    if (!coinEvent || coinEvent.delta === 0) return;
-    setPulseHud(true);
-    const t = setTimeout(() => setPulseHud(false), 500);
-    return () => clearTimeout(t);
-  }, [coinEvent]);
+export function TopHud({ state }: TopHudProps) {
+  const pathname = usePathname();
 
   const navItems = [
     { href: "/", label: "होम", icon: Home },
     { href: "/subjects", label: "विषय", icon: Layers },
     { href: "/rewards", label: "इनाम", icon: Gift },
-    { href: "/settings", label: "सेटिंग", icon: Settings },
   ];
-
-  function handleLogout() {
-    logoutPlayer();
-    window.location.assign("/");
-  }
 
   return (
     <>
-      {coinEvent && (
-        <div
-          key={coinEvent.id}
-          className={`coin-delta-fly rounded-xl px-3.5 py-1.5 text-xs sm:text-sm font-black shadow ${
-            coinEvent.delta > 0
-              ? "bg-emerald-700 text-stone-50"
-              : coinEvent.delta < 0
-              ? "bg-rose-700 text-stone-50"
-              : "bg-stone-800 text-stone-100"
-          }`}
-        >
-          {coinEvent.delta > 0
-            ? `+${coinEvent.delta} सिक्के`
-            : coinEvent.delta < 0
-            ? `${coinEvent.delta} सिक्का`
-            : "0 सिक्के (रीप्ले)"}
-        </div>
-      )}
-
-      <header className="sticky top-0 z-30 border-b border-stone-300 bg-[#e8ece8]/95 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex items-center justify-between gap-2.5">
-            <div className="flex items-center gap-2.5">
-              <span className="btn-3d-rich btn-indigo-3d inline-flex items-center gap-2 px-3 py-1.5 text-xs font-black">
-                <HindiAksharMark className="h-6 w-6 text-sm" />
-                <span>Redeem Code</span>
-              </span>
-              <span className="text-base font-black text-stone-900">
-                पढ़ो और जीतो
-              </span>
+      <CoinBurstOverlay />
+      <header className="sticky top-0 z-30 border-b-2 border-slate-200 bg-white">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+          <Link href="/" className="flex items-center gap-2.5 group">
+            <HindiAksharMark className="h-9 w-9 text-sm transition-transform group-hover:scale-105" />
+            <div className="leading-tight">
+              <div className="text-base font-black tracking-wide text-slate-900">
+                Class 6 Quest
+              </div>
+              <div className="text-[11px] font-extrabold text-slate-600">
+                {state.studentName}
+              </div>
             </div>
+          </Link>
 
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="btn-3d-rich btn-coral-3d inline-flex items-center gap-1 px-3 py-1.5 text-xs font-black lg:hidden"
-              title="लॉगआउट"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              <span>बाहर</span>
-            </button>
-          </div>
-
-          <nav
-            aria-label="मुख्य नेविगेशन"
-            className="flex items-center justify-between gap-1 rounded-xl border border-stone-300 bg-[#e2ddd2] p-1"
-          >
-            {navItems.map(({ href, label, icon: Icon }) => {
+          <nav className="flex items-center gap-1.5 sm:gap-2">
+            {navItems.map((item) => {
+              const Icon = item.icon;
               const active =
-                href === "/" ? pathname === "/" : pathname.startsWith(href);
+                item.href === "/"
+                  ? pathname === "/"
+                  : pathname.startsWith(item.href);
+
               return (
                 <Link
-                  key={href}
-                  href={href}
-                  className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs sm:text-sm font-black transition ${
+                  key={item.href}
+                  href={item.href}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs sm:text-sm font-black transition ${
                     active
-                      ? "bg-[#0f766e] text-stone-50"
-                      : "text-stone-800 hover:bg-[#efece4]"
+                      ? "bg-blue-600 text-white"
+                      : "border-2 border-slate-200 bg-slate-50 text-slate-800 hover:border-blue-400 hover:bg-blue-50"
                   }`}
                 >
-                  <Icon className="h-4 w-4 shrink-0" />
-                  <span>{label}</span>
+                  <Icon className="h-4 w-4" />
+                  <span>{item.label}</span>
                 </Link>
               );
             })}
           </nav>
 
-          <div className="flex items-center justify-between gap-2 text-xs sm:text-sm font-black lg:justify-end">
-            <div className="flex items-center gap-2">
-              <div
-                id="coins-hud-target"
-                className={`btn-3d-rich btn-gold-3d flex items-center gap-1.5 px-3.5 py-1.5 ${
-                  pulseHud ? "hud-coins-pop" : ""
-                }`}
-              >
-                <Coins className="h-4 w-4 text-stone-900" />
-                <span>{state.totalCoins} सिक्के</span>
-              </div>
-              <div className="btn-3d-rich btn-emerald-3d flex items-center gap-1.5 px-3.5 py-1.5">
-                <Flame className="h-4 w-4 text-emerald-100" />
-                <span>
-                  आज: {state.coinsEarnedToday}/{state.dailyCoinCap}
-                </span>
-              </div>
+          <div className="flex items-center gap-2">
+            <div
+              id="top-coin-store"
+              className="inline-flex items-center gap-1.5 rounded-full border-2 border-yellow-400 bg-yellow-100 px-3 py-1 text-xs font-black text-amber-950"
+            >
+              <Coin3DIcon className="h-6 w-6" />
+              <span>{state.totalCoins}</span>
+            </div>
+
+            <div className="hidden sm:inline-flex items-center gap-1 rounded-full border-2 border-orange-300 bg-orange-100 px-3 py-1 text-xs font-black text-orange-950">
+              <Flame className="h-3.5 w-3.5 text-orange-600" />
+              <span>
+                {state.coinsEarnedToday}/{state.dailyCoinCap}
+              </span>
             </div>
 
             <button
               type="button"
-              onClick={handleLogout}
-              className="btn-3d-rich btn-coral-3d hidden items-center gap-1 px-3 py-1.5 text-xs font-black lg:inline-flex"
+              onClick={() => {
+                logoutPlayer();
+                window.location.reload();
+              }}
               title="लॉगआउट"
+              className="inline-flex items-center gap-1 rounded-full border-2 border-red-300 bg-red-100 px-3 py-1.5 text-xs font-black text-red-900 hover:bg-red-200 transition cursor-pointer"
             >
               <LogOut className="h-3.5 w-3.5" />
-              <span>बाहर</span>
+              <span className="hidden md:inline">बाहर</span>
             </button>
           </div>
         </div>

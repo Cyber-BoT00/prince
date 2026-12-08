@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { Play } from "lucide-react";
+import { ArrowRight, BookOpen, Lock } from "lucide-react";
 import { TopHud } from "@/components/TopHud";
 import { LoginGate } from "@/components/LoginGate";
-import { isPlayerLoggedIn } from "@/lib/auth";
+import { isPlayerLoggedIn, loginPlayerAsync } from "@/lib/auth";
 import {
   LocalPlayerState,
   SUBJECTS,
@@ -15,103 +15,117 @@ import {
   loadPlayerState,
 } from "@/lib/gameRules";
 
-export default function SubjectsPage() {
+export default function SubjectsHubPage() {
   const [ready, setReady] = useState(false);
   const [loggedIn, setLoggedIn] = useState(false);
   const [state, setState] = useState<LocalPlayerState | null>(null);
 
   useEffect(() => {
-    const authed = isPlayerLoggedIn();
-    setLoggedIn(authed);
-    if (authed) {
-      setState(loadPlayerState());
+    let active = true;
+    async function init() {
+      const authed = isPlayerLoggedIn();
+      if (!active) return;
+      setLoggedIn(authed);
+      if (authed) {
+        setState(loadPlayerState());
+        const synced = await loginPlayerAsync();
+        if (active) setState(synced);
+      }
+      if (active) setReady(true);
     }
-    setReady(true);
+    void init();
+    return () => {
+      active = false;
+    };
   }, []);
 
   if (!ready) return null;
 
   if (!loggedIn || !state) {
     return (
-      <LoginGate
-        onSuccess={(loggedState) => {
-          setState(loggedState);
-          setLoggedIn(true);
-        }}
-      />
+      <div className="theme-subjects-3d min-h-screen">
+        <LoginGate
+          onSuccess={async (logged) => {
+            setState(logged);
+            setLoggedIn(true);
+            const synced = await loginPlayerAsync();
+            setState(synced);
+          }}
+        />
+      </div>
     );
   }
 
   return (
-    <div className="eye-safe-bg min-h-screen text-stone-900">
+    <div className="theme-subjects-3d min-h-screen text-white">
       <TopHud state={state} />
-      <main className="mx-auto max-w-6xl space-y-6 px-4 py-6">
-        <div>
-          <h1 className="text-2xl font-black text-stone-900">सभी 6 विषय</h1>
-          <p className="text-sm font-bold text-stone-600">
-            हर विषय में 4 लेवल हैं। रोज़ हर विषय के 5 सवाल खेल सकते हैं।
-          </p>
-        </div>
 
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {SUBJECTS.map((sub) => {
-            const todayCount = getSubjectDailyAnswered(state, sub.slug);
+      <main className="mx-auto max-w-6xl space-y-7 px-4 py-7">
+        <section className="box-3d-glass p-6 sm:p-7">
+          <div className="inline-flex items-center gap-2 rounded-full bg-white/20 px-3.5 py-1 text-xs font-black text-amber-200">
+            <BookOpen className="h-4 w-4" />
+            <span>कक्षा 6 • 6 विषय • प्रत्येक में 4 लेवल</span>
+          </div>
+          <h1 className="text-3d-title mt-3 text-3xl sm:text-5xl font-black">
+            विषय और लेवल चुनें
+          </h1>
+          <p className="text-3d-sub mt-2 text-sm font-bold text-white/90">
+            हर विषय में रोज़ <strong>5 सवाल</strong> हल करें और 90% पूरा करके
+            अगला लेवल खोलें।
+          </p>
+        </section>
+
+        <section className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {SUBJECTS.map((sub, idx) => {
+            const todayQs = getSubjectDailyAnswered(state, sub.slug);
+            const unlockedCount = ([1, 2, 3, 4] as const).filter((t) =>
+              isTierUnlocked(state, sub.slug, t)
+            ).length;
+            const t1Pct = getTierCompletionPct(state, sub.slug, 1);
+            const colorIdx = idx % 6;
+
             return (
-              <div
+              <Link
                 key={sub.slug}
-                className="eye-safe-card flex flex-col justify-between p-5"
+                href={`/subjects/${sub.slug}`}
+                className={`paper-3d-sheet paper-sheet-${colorIdx} flex flex-col justify-between p-5`}
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <span
-                      className={`rounded-xl bg-gradient-to-r ${sub.accent} px-3 py-1 text-xs font-black text-white`}
-                    >
+                    <span className="rounded-lg bg-stone-900 px-3 py-1 text-xs font-black text-white">
                       {sub.badgeText}
                     </span>
-                    <span className="rounded-xl bg-teal-200/80 px-2.5 py-1 text-xs font-black text-teal-950">
-                      आज: {todayCount}/{state.dailyQuestionsPerSubject}
+                    <span className="rounded-lg bg-stone-900/10 px-3 py-1 text-xs font-black text-stone-950">
+                      आज: {todayQs}/{state.dailyQuestionsPerSubject}
                     </span>
                   </div>
 
-                  <h2 className="mt-3.5 text-xl font-black text-stone-900">
+                  <h2
+                    className={`text-3d-subject-${colorIdx} mt-4 text-2xl font-black`}
+                  >
                     {sub.title}
                   </h2>
-                  <p className="mt-1 text-xs font-bold text-stone-600">
-                    {sub.bookName}
+                  <p className="mt-1 text-xs font-extrabold text-stone-900">
+                    {sub.bookName} • माध्यम: {sub.medium}
                   </p>
-
-                  <div className="mt-4 grid grid-cols-4 gap-2 text-center text-xs font-black">
-                    {([1, 2, 3, 4] as const).map((t) => {
-                      const open = isTierUnlocked(state, sub.slug, t);
-                      const pct = getTierCompletionPct(state, sub.slug, t);
-                      return (
-                        <div
-                          key={t}
-                          className={`rounded-xl p-2 ${
-                            open
-                              ? "bg-[#dcd7cb] text-stone-900"
-                              : "bg-[#e5e1d6] text-stone-400"
-                          }`}
-                        >
-                          <div>लेवल {t}</div>
-                          <div>{open ? `${pct}%` : "बंद"}</div>
-                        </div>
-                      );
-                    })}
-                  </div>
                 </div>
 
-                <Link
-                  href={`/subjects/${sub.slug}`}
-                  className="btn-3d-rich btn-indigo-3d mt-5 inline-flex w-full items-center justify-center gap-2 px-4 py-3 text-sm font-black"
-                >
-                  <Play className="h-4 w-4 text-amber-300" />
-                  <span>सवाल खेलें</span>
-                </Link>
-              </div>
+                <div className="mt-5 flex items-center justify-between border-t border-stone-900/15 pt-3.5 text-xs font-black text-stone-950">
+                  <span className="inline-flex items-center gap-1">
+                    {unlockedCount < 4 && (
+                      <Lock className="h-3.5 w-3.5 text-stone-900" />
+                    )}
+                    {unlockedCount}/4 लेवल • L1: {t1Pct}%
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <span>खोलें</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </span>
+                </div>
+              </Link>
             );
           })}
-        </div>
+        </section>
       </main>
     </div>
   );
