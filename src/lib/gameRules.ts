@@ -38,6 +38,7 @@ export interface McqItem {
   tier: TierNumber;
   level?: TierNumber | string;
   chapter: string;
+  passageId?: string;
   passage?: string;
   question: string;
   options: string[];
@@ -117,7 +118,7 @@ export interface LocalPlayerState {
   subjectsPlayedToday: SubjectSlug[];
   dailyBySubject: Record<SubjectSlug, DailySubjectEntry>;
   tierProgress: Record<SubjectSlug, Record<TierNumber, TierProgressEntry>>;
-  redemptions?: RedemptionItem[];
+  redemptions: RedemptionItem[];
   broadcastHistory?: AdminBroadcastItem[];
   activityHistory?: ActivityHistoryEntry[];
   activityLogs?: ActivityLogEntry[];
