@@ -36,7 +36,7 @@ export interface McqItem {
   id: string;
   subject: SubjectSlug;
   tier: TierNumber;
-  level?: TierNumber;
+  level?: TierNumber | string;
   chapter: string;
   passage?: string;
   question: string;
