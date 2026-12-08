@@ -7,6 +7,8 @@ import {
   Coins,
   Gift,
   History,
+  KeyRound,
+  Lock,
   Megaphone,
   MinusCircle,
   PlusCircle,
@@ -14,7 +16,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { TopHud } from "@/components/TopHud";
-import { ADMIN_UNLOCK_KEY } from "@/app/vikrant/page";
+import { ADMIN_GATE_TOKEN_KEY, ADMIN_PWD_UNLOCKED_KEY } from "@/app/vikrant/page";
 import { loginPlayerAsync, syncAccountProgress } from "@/lib/auth";
 import {
   AdminBroadcastItem,
@@ -26,6 +28,7 @@ import {
   loadPlayerState,
 } from "@/lib/gameRules";
 
+const ADMIN_PASSWORD = "841694";
 const ADMIN_HISTORY_KEY = "class6_quest_admin_history_v1";
 
 interface AdminHistoryItem {
@@ -37,7 +40,11 @@ interface AdminHistoryItem {
 }
 
 export default function AdminPanelPage() {
-  const [allowed, setAllowed] = useState<boolean | null>(null);
+  const [hasGate, setHasGate] = useState<boolean | null>(null);
+  const [pwdVerified, setPwdVerified] = useState<boolean>(false);
+  const [pwdInput, setPwdInput] = useState<string>("");
+  const [pwdError, setPwdError] = useState<string>("");
+
   const [state, setState] = useState<LocalPlayerState | null>(null);
   const [coinDeltaInput, setCoinDeltaInput] = useState<number>(10);
   const [coinReason, setCoinReason] = useState<string>("मैनुअल एडजस्टमेंट");
@@ -53,13 +60,19 @@ export default function AdminPanelPage() {
   useEffect(() => {
     let active = true;
 
-    async function loadAdminData() {
+    async function loadAdmin() {
       if (typeof window === "undefined") return;
-      const unlocked =
-        window.localStorage.getItem(ADMIN_UNLOCK_KEY) === "granted";
+      const gateToken = window.sessionStorage.getItem(ADMIN_GATE_TOKEN_KEY);
       if (!active) return;
-      setAllowed(unlocked);
-      if (!unlocked) return;
+      if (!gateToken) {
+        setHasGate(false);
+        return;
+      }
+
+      setHasGate(true);
+      const alreadyVerified =
+        window.sessionStorage.getItem(ADMIN_PWD_UNLOCKED_KEY) === "true";
+      setPwdVerified(alreadyVerified);
 
       const localLoaded = loadPlayerState();
       setState(localLoaded);
@@ -77,18 +90,93 @@ export default function AdminPanelPage() {
       }
     }
 
-    void loadAdminData();
+    void loadAdmin();
     return () => {
       active = false;
     };
   }, []);
 
-  if (allowed === false) {
+  if (hasGate === false) {
     notFound();
   }
 
-  if (allowed === null || !state) {
+  if (hasGate === null || !state) {
     return null;
+  }
+
+  function handlePasswordSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (pwdInput.trim() !== ADMIN_PASSWORD) {
+      setPwdError("गलत पासवर्ड। कृपया सही एडमिन पासवर्ड डालें।");
+      return;
+    }
+    setPwdError("");
+    setPwdInput("");
+    setPwdVerified(true);
+    if (typeof window !== "undefined") {
+      window.sessionStorage.setItem(ADMIN_PWD_UNLOCKED_KEY, "true");
+    }
+  }
+
+  if (!pwdVerified) {
+    return (
+      <div className="eye-safe-bg flex min-h-screen items-center justify-center px-4 py-8 text-stone-900">
+        <div className="eye-safe-card w-full max-w-md space-y-5 p-6">
+          <div className="flex items-center justify-between">
+            <span className="inline-flex items-center gap-1.5 rounded-lg bg-teal-200 px-3 py-1 text-xs font-black text-teal-950">
+              <ShieldCheck className="h-4 w-4" />
+              <span>सुरक्षित एडमिन गेट</span>
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-lg bg-amber-200 px-3 py-1 text-xs font-black text-amber-950">
+              <Lock className="h-3.5 w-3.5" />
+              <span>पासवर्ड आवश्यक</span>
+            </span>
+          </div>
+
+          <div>
+            <h1 className="text-2xl font-black text-stone-900">
+              एडमिन पासवर्ड दर्ज करें
+            </h1>
+            <p className="mt-1 text-sm font-bold text-stone-600">
+              एडमिन पैनल खोलने के लिए पासवर्ड डालें।
+            </p>
+          </div>
+
+          <form onSubmit={handlePasswordSubmit} className="space-y-4">
+            <div>
+              <label className="mb-1 flex items-center gap-1.5 text-xs font-black text-stone-900">
+                <KeyRound className="h-3.5 w-3.5 text-teal-700" />
+                <span>पासवर्ड</span>
+              </label>
+              <input
+                type="password"
+                inputMode="numeric"
+                value={pwdInput}
+                onChange={(e) => setPwdInput(e.target.value)}
+                placeholder="••••••"
+                required
+                autoFocus
+                className="w-full rounded-xl border border-stone-300 bg-[#ebe7dc] px-4 py-2.5 text-sm font-black tracking-widest text-stone-900 focus:border-teal-700 focus:outline-none"
+              />
+            </div>
+
+            {pwdError && (
+              <div className="rounded-xl bg-rose-200 px-4 py-2.5 text-xs font-black text-rose-950">
+                {pwdError}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              className="btn-3d-rich btn-indigo-3d flex w-full items-center justify-center gap-2 py-3 text-sm font-black"
+            >
+              <Lock className="h-4 w-4 text-amber-300" />
+              <span>पैनल खोलें</span>
+            </button>
+          </form>
+        </div>
+      </div>
+    );
   }
 
   const todayKey = getTodayKey();
@@ -107,7 +195,6 @@ export default function AdminPanelPage() {
     setState(nextState);
     setHistoryList(nextHistory);
     setStatusBanner(bannerText);
-
     syncAccountProgress(nextState);
 
     if (typeof window !== "undefined") {
@@ -276,7 +363,7 @@ export default function AdminPanelPage() {
           <div>
             <div className="inline-flex items-center gap-1.5 rounded-lg bg-teal-200 px-3 py-1 text-xs font-black text-teal-950">
               <ShieldCheck className="h-4 w-4" />
-              <span>एडमिन पैनल • सीधा एक्सेस</span>
+              <span>एडमिन पैनल</span>
             </div>
             <h1 className="mt-2 text-2xl font-black text-stone-900">
               यूज़र स्टेटस: {state.studentName}
