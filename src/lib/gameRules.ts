@@ -62,6 +62,7 @@ export interface RedemptionItem {
   tierId?: string;
   tierLabel: string;
   rewardLabel?: string;
+  amountRupees?: number;
   coinsSpent: number;
   date: string;
   createdAt?: string;
@@ -100,6 +101,7 @@ export interface ActivityLogEntry {
 
 export interface RewardTier {
   id: string;
+  amountRupees: number;
   coins: number;
   rewardLabel: string;
 }
@@ -207,10 +209,14 @@ export const TIER_INFO: Record<TierNumber, TierMeta> = {
 };
 
 export const REWARD_TIERS: ReadonlyArray<RewardTier> = [
-  { id: "tier-1", coins: 100, rewardLabel: "स्टार बैज व विशेष प्रशंसा कार्ड" },
-  { id: "tier-2", coins: 250, rewardLabel: "कांस्य रिवॉर्ड वाउचर" },
-  { id: "tier-3", coins: 500, rewardLabel: "रजत गिफ्ट कूपन" },
-  { id: "tier-4", coins: 1000, rewardLabel: "स्वर्ण मेगा रिवॉर्ड कार्ड" },
+  { id: "mount-9", amountRupees: 9, coins: 70, rewardLabel: "Google Play Recharge ₹9" },
+  { id: "mount-29", amountRupees: 29, coins: 180, rewardLabel: "Google Play Recharge ₹29" },
+  { id: "mount-59", amountRupees: 59, coins: 350, rewardLabel: "Google Play Recharge ₹59" },
+  { id: "mount-99", amountRupees: 99, coins: 650, rewardLabel: "Google Play Recharge ₹99" },
+  { id: "mount-159", amountRupees: 159, coins: 900, rewardLabel: "Google Play Recharge ₹159" },
+  { id: "mount-299", amountRupees: 299, coins: 1800, rewardLabel: "Google Play Recharge ₹299" },
+  { id: "mount-499", amountRupees: 499, coins: 3000, rewardLabel: "Google Play Recharge ₹499" },
+  { id: "mount-799", amountRupees: 799, coins: 4700, rewardLabel: "Google Play Recharge ₹799" },
 ];
 
 export function getTodayKey(date: Date = new Date()): string {
