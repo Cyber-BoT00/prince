@@ -1,113 +1,155 @@
-import { supabase } from "@/lib/supabase";
 import {
   LocalPlayerState,
+  getDefaultState,
   loadPlayerState,
   normalizePlayerState,
   savePlayerState,
 } from "@/lib/gameRules";
+import { getSupabaseClient } from "@/lib/supabaseClient";
 
-export const FIXED_LOGIN_ID = "student";
-const FIXED_PASSWORD = "123";
-const AUTH_SESSION_KEY = "class6_quest_logged_in_v1";
-const PROGRESS_TABLE = "player_progress";
+export const FIXED_LOGIN_ID = "Prince Pal";
+export const VALID_PASSWORDS = ["Prince", "prince", "PRINCE"] as const;
 
-export function verifyLoginCredentials(id: string, password: string): boolean {
+const SESSION_KEY = "class6_quest_logged_in_prince_pal";
+const ACCOUNT_DATA_KEY = "class6_quest_account_prince_pal_v1";
+
+export function verifyLoginCredentials(
+  loginId: string,
+  password: string
+): boolean {
+  const cleanId = loginId.trim();
+  const cleanPwd = password.trim();
   return (
-    id.trim().toLowerCase() === FIXED_LOGIN_ID.toLowerCase() &&
-    password.trim() === FIXED_PASSWORD
+    cleanId === FIXED_LOGIN_ID &&
+    (VALID_PASSWORDS as readonly string[]).includes(cleanPwd)
   );
 }
 
 export function isPlayerLoggedIn(): boolean {
   if (typeof window === "undefined") return false;
-  return window.localStorage.getItem(AUTH_SESSION_KEY) === "true";
+  return window.localStorage.getItem(SESSION_KEY) === "true";
+}
+
+function writeAllLocalCopies(state: LocalPlayerState): LocalPlayerState {
+  const normalized = normalizePlayerState({
+    ...state,
+    studentName: FIXED_LOGIN_ID,
+    stateVerification: "Genuine",
+  });
+  savePlayerState(normalized);
+  if (typeof window !== "undefined") {
+    window.localStorage.setItem(ACCOUNT_DATA_KEY, JSON.stringify(normalized));
+  }
+  return normalized;
+}
+
+function readLocalAccountState(): LocalPlayerState {
+  if (typeof window === "undefined") {
+    return { ...getDefaultState(), studentName: FIXED_LOGIN_ID };
+  }
+
+  const primary = loadPlayerState();
+  return writeAllLocalCopies(primary);
+}
+
+export async function loginPlayerAsync(): Promise<LocalPlayerState> {
+  const localState = readLocalAccountState();
+  let stateToUse = localState;
+  const supabase = getSupabaseClient();
+
+  if (supabase) {
+    const { data, error } = await supabase
+      .from("player_progress")
+      .select("state_json")
+      .eq("login_id", FIXED_LOGIN_ID)
+      .maybeSingle();
+
+    if (error) {
+      console.error("Supabase read error:", error.message);
+    } else if (data?.state_json && typeof data.state_json === "object") {
+      // Always trust the latest Supabase state so coin deletions & resets sync across all devices
+      const cloudObj = data.state_json as Partial<LocalPlayerState>;
+      stateToUse = writeAllLocalCopies(
+        normalizePlayerState({
+          ...cloudObj,
+          studentName: FIXED_LOGIN_ID,
+          stateVerification: "Genuine",
+        })
+      );
+    } else {
+      // First-time seed only if no cloud row exists yet
+      await pushStateToSupabase(localState);
+    }
+  }
+
+  if (typeof window !== "undefined") {
+    window.localStorage.setItem(SESSION_KEY, "true");
+    window.localStorage.setItem(ACCOUNT_DATA_KEY, JSON.stringify(stateToUse));
+  }
+
+  return stateToUse;
 }
 
 export function loginPlayer(): LocalPlayerState {
+  const localState = readLocalAccountState();
   if (typeof window !== "undefined") {
-    window.localStorage.setItem(AUTH_SESSION_KEY, "true");
+    window.localStorage.setItem(SESSION_KEY, "true");
+    window.localStorage.setItem(ACCOUNT_DATA_KEY, JSON.stringify(localState));
   }
-  const current = loadPlayerState();
-  const withName: LocalPlayerState = {
-    ...current,
+  void loginPlayerAsync();
+  return localState;
+}
+
+export async function pushStateToSupabase(
+  state: LocalPlayerState
+): Promise<boolean> {
+  const supabase = getSupabaseClient();
+  if (!supabase) {
+    console.warn(
+      "Supabase client not initialized. Check NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY."
+    );
+    return false;
+  }
+
+  const nowIso = new Date().toISOString();
+  const cleanState = normalizePlayerState({
+    ...state,
     studentName: FIXED_LOGIN_ID,
-  };
-  savePlayerState(withName);
-  return withName;
-}
-
-export function logoutPlayer(): void {
-  if (typeof window !== "undefined") {
-    window.localStorage.removeItem(AUTH_SESSION_KEY);
-  }
-}
-
-/**
- * Push ALL progress (coins, daily batches, tiers, redemptions, broadcasts)
- * directly to Supabase. No Math.max — deducted/reset coins overwrite cloud.
- */
-export async function syncAccountProgress(
-  nextState: LocalPlayerState
-): Promise<LocalPlayerState> {
-  const normalized = normalizePlayerState({
-    ...nextState,
-    studentName: nextState.studentName || FIXED_LOGIN_ID,
+    stateVerification: "Genuine",
   });
 
-  savePlayerState(normalized);
-
-  if (!supabase) return normalized;
-
-  const { error } = await supabase.from(PROGRESS_TABLE).upsert(
+  const { error: progressErr } = await supabase.from("player_progress").upsert(
     {
       login_id: FIXED_LOGIN_ID,
-      state: normalized,
-      updated_at: new Date().toISOString(),
+      password_hint: "Prince",
+      state_json: cleanState,
+      updated_at: nowIso,
     },
     { onConflict: "login_id" }
   );
 
-  if (error) {
-    console.error("Supabase syncAccountProgress error:", error.message);
-    throw error;
+  if (progressErr) {
+    console.error("player_progress upsert error:", progressErr.message);
+    throw progressErr;
   }
 
-  return normalized;
+  return true;
 }
 
-/**
- * Fetch the latest full state from Supabase.
- * Always trusts the cloud row so coin deletions/resets sync across all devices.
- */
-export async function loginPlayerAsync(): Promise<LocalPlayerState> {
-  const local = loadPlayerState();
+export function logoutPlayer(): void {
+  if (typeof window === "undefined") return;
+  const current = writeAllLocalCopies(loadPlayerState());
+  void pushStateToSupabase(current);
+  window.localStorage.removeItem(SESSION_KEY);
+}
 
-  if (!supabase) return local;
-
-  const { data, error } = await supabase
-    .from(PROGRESS_TABLE)
-    .select("state")
-    .eq("login_id", FIXED_LOGIN_ID)
-    .maybeSingle();
-
-  if (error) {
-    console.error("Supabase loginPlayerAsync error:", error.message);
-    return local;
-  }
-
-  if (data?.state) {
-    const cloudState = normalizePlayerState(
-      data.state as Partial<LocalPlayerState>
-    );
-    savePlayerState(cloudState);
-    return cloudState;
-  }
-
-  // First-time seed: push local state to Supabase if no cloud row exists yet
-  try {
-    await syncAccountProgress(local);
-  } catch {
-    // Ignore seed failure
-  }
-  return local;
+export async function syncAccountProgress(
+  state: LocalPlayerState
+): Promise<boolean> {
+  const cleanState = writeAllLocalCopies({
+    ...state,
+    studentName: FIXED_LOGIN_ID,
+    stateVerification: "Genuine",
+  });
+  return pushStateToSupabase(cleanState);
 }
