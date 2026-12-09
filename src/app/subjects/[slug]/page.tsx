@@ -9,7 +9,8 @@ import {
   BookOpen,
   CheckCircle2,
   Coins,
-  Lock,
+  RotateCcw,
+  Trophy,
   Volume2,
   XCircle,
 } from "lucide-react";
@@ -19,19 +20,43 @@ import { isPlayerLoggedIn, loginPlayerAsync, syncAccountProgress } from "@/lib/a
 import { QUESTIONS } from "@/data/questions";
 import {
   ActivityHistoryEntry,
+  DailySubjectEntry,
   LocalPlayerState,
   McqItem,
   SUBJECTS,
   SubjectSlug,
-  TIER_INFO,
   TierNumber,
-  getSubjectDailyAnswered,
-  getTierCompletionPct,
   getTodayKey,
-  isTierUnlocked,
   loadPlayerState,
+  normalizePlayerState,
   savePlayerState,
 } from "@/lib/gameRules";
+
+function getChapterDisplay(
+  question: McqItem,
+  chapterOrderMap: Map<string, number>
+): { chapterNo: string; chapterName: string } {
+  const raw = (question.chapter || "").trim();
+  const explicitNo =
+    question.chapterNumber !== undefined && question.chapterNumber !== ""
+      ? String(question.chapterNumber)
+      : null;
+
+  // Match patterns like "अध्याय 3: ...", "पाठ 2 - ...", "Chapter 4: ..."
+  const match = raw.match(/(?:अध्याय|पाठ|Chapter|Ch\.?)\s*([0-9०-९]+)\s*[:\-–.]?\s*(.*)/i);
+  if (match) {
+    return {
+      chapterNo: explicitNo ?? match[1],
+      chapterName: match[2]?.trim() || raw,
+    };
+  }
+
+  const derivedNo = chapterOrderMap.get(raw) ?? 1;
+  return {
+    chapterNo: explicitNo ?? String(derivedNo),
+    chapterName: raw || "पाठ्यपुस्तक अध्याय",
+  };
+}
 
 function SubjectPlayContent() {
   const params = useParams<{ slug: string }>();
@@ -40,16 +65,35 @@ function SubjectPlayContent() {
   const [ready, setReady] = useState(false);
   const [loggedIn, setLoggedIn] = useState(false);
   const [state, setState] = useState<LocalPlayerState | null>(null);
-  const [selectedTier, setSelectedTier] = useState<TierNumber>(1);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
   const [feedbackBanner, setFeedbackBanner] = useState<string>("");
+  const [isReplayMode, setIsReplayMode] = useState(false);
 
   const subjectMeta = useMemo(
     () => SUBJECTS.find((s) => s.slug === slug) ?? SUBJECTS[0],
     [slug]
   );
 
+  // All questions for this subject in order
+  const subjectQuestions = useMemo<McqItem[]>(() => {
+    return QUESTIONS.filter((q) => q.subject === subjectMeta.slug);
+  }, [subjectMeta.slug]);
+
+  // Map each unique chapter name in this subject to a sequential chapter number
+  const chapterOrderMap = useMemo(() => {
+    const map = new Map<string, number>();
+    let count = 1;
+    subjectQuestions.forEach((q) => {
+      const key = (q.chapter || "").trim();
+      if (key && !map.has(key)) {
+        map.set(key, count++);
+      }
+    });
+    return map;
+  }, [subjectQuestions]);
+
+  // Load state and ensure today's 5-question batch is initialized
   useEffect(() => {
     let active = true;
     async function init() {
@@ -62,12 +106,13 @@ function SubjectPlayContent() {
         setState(localFirst);
         const synced = await loginPlayerAsync();
         if (active) {
-          const merged: LocalPlayerState =
+          const normalized = normalizePlayerState(
             localFirst.totalCoins > synced.totalCoins
               ? { ...synced, totalCoins: localFirst.totalCoins }
-              : synced;
-          setState(merged);
-          savePlayerState(merged);
+              : synced
+          );
+          setState(normalized);
+          savePlayerState(normalized);
         }
       }
 
@@ -79,19 +124,69 @@ function SubjectPlayContent() {
     };
   }, []);
 
-  const tierQuestions = useMemo<McqItem[]>(() => {
-    return QUESTIONS.filter(
-      (q) =>
-        q.subject === subjectMeta.slug &&
-        (q.tier === selectedTier || Number(q.level) === selectedTier)
-    );
-  }, [subjectMeta.slug, selectedTier]);
-
+  // Assign a persistent 5-question batch for this subject if none is assigned yet
   useEffect(() => {
+    if (!state || subjectQuestions.length === 0) return;
+
+    const todayKey = getTodayKey();
+    const dailyLimit = Math.max(1, state.dailyQuestionsPerSubject || 5);
+    const entry = state.dailyBySubject[subjectMeta.slug];
+
+    if (entry && entry.batchQuestionIds.length > 0) {
+      // Position user on first unanswered question of the batch (if not completed)
+      if (!entry.batchCompleted && !isReplayMode) {
+        const nextUnansweredIdx = entry.batchQuestionIds.findIndex(
+          (id) => !entry.answeredIds.includes(id)
+        );
+        if (nextUnansweredIdx >= 0) {
+          setCurrentIndex(nextUnansweredIdx);
+        }
+      }
+      return;
+    }
+
+    // Pick 5 unseen questions that have never been completed before
+    const completedSet = new Set(entry?.completedQuestionIds ?? []);
+    const unseen = subjectQuestions.filter((q) => !completedSet.has(q.id));
+    const pool = unseen.length >= dailyLimit ? unseen : subjectQuestions;
+    const pickedIds = pool.slice(0, dailyLimit).map((q) => q.id);
+
+    const updatedEntry: DailySubjectEntry = {
+      date: todayKey,
+      questionsAnswered: 0,
+      answeredIds: [],
+      batchQuestionIds: pickedIds,
+      batchCompleted: false,
+      completedQuestionIds: entry?.completedQuestionIds ?? [],
+    };
+
+    const updated: LocalPlayerState = {
+      ...state,
+      todayDate: todayKey,
+      dailyBySubject: {
+        ...state.dailyBySubject,
+        [subjectMeta.slug]: updatedEntry,
+      },
+    };
+
+    setState(updated);
+    savePlayerState(updated);
+    void syncAccountProgress(updated);
     setCurrentIndex(0);
     setSelectedOption(null);
     setFeedbackBanner("");
-  }, [selectedTier, slug]);
+    setIsReplayMode(false);
+  }, [state, subjectMeta.slug, subjectQuestions, isReplayMode]);
+
+  // Resolve the 5 McqItem objects for the active daily batch
+  const dailyBatchQuestions = useMemo<McqItem[]>(() => {
+    if (!state) return [];
+    const batchIds = state.dailyBySubject[subjectMeta.slug]?.batchQuestionIds ?? [];
+    const byId = new Map(subjectQuestions.map((q) => [q.id, q]));
+    return batchIds
+      .map((id) => byId.get(id))
+      .filter((q): q is McqItem => Boolean(q));
+  }, [state, subjectMeta.slug, subjectQuestions]);
 
   if (!ready) return null;
 
@@ -110,8 +205,9 @@ function SubjectPlayContent() {
     );
   }
 
-  const currentQuestion = tierQuestions[currentIndex] ?? null;
-  const dailyAnswered = getSubjectDailyAnswered(state, subjectMeta.slug);
+  const dailyEntry = state.dailyBySubject[subjectMeta.slug];
+  const isDailyFinished = Boolean(dailyEntry?.batchCompleted) && !isReplayMode;
+  const currentQuestion = dailyBatchQuestions[currentIndex] ?? null;
   const todayKey = getTodayKey();
 
   function handleSpeak(text: string) {
@@ -122,15 +218,38 @@ function SubjectPlayContent() {
     window.speechSynthesis.speak(utter);
   }
 
+  function handleRestartPractice() {
+    setIsReplayMode(true);
+    setCurrentIndex(0);
+    setSelectedOption(null);
+    setFeedbackBanner("");
+  }
+
   function handleSelectOption(optionIdx: number) {
     if (!state || !currentQuestion || selectedOption !== null) return;
 
     setSelectedOption(optionIdx);
-
     const isCorrect = optionIdx === currentQuestion.correctIndex;
-    const prevTierProg = state.tierProgress[subjectMeta.slug][selectedTier];
-    const alreadyCorrect = prevTierProg.correctIds.includes(currentQuestion.id);
-    const alreadyAttempted = prevTierProg.attemptedIds.includes(currentQuestion.id);
+
+    // In Replay Mode: allow answering again, but NEVER add or deduct coins
+    if (isReplayMode) {
+      setFeedbackBanner(
+        isCorrect
+          ? "सही उत्तर! (पुनः अभ्यास मोड — सिक्के केवल पहले प्रयास में जुड़ते हैं।)"
+          : "गलत उत्तर। सही उत्तर नीचे देखें (पुनः अभ्यास मोड — कोई सिक्का नहीं कटा)।"
+      );
+      return;
+    }
+
+    const qTier = (currentQuestion.tier || Number(currentQuestion.level) || 1) as TierNumber;
+    const prevTierProg = state.tierProgress[subjectMeta.slug][qTier] ?? {
+      attemptedIds: [],
+      correctIds: [],
+    };
+    const alreadyAttemptedFirstTime =
+      dailyEntry.answeredIds.includes(currentQuestion.id) ||
+      dailyEntry.completedQuestionIds.includes(currentQuestion.id) ||
+      prevTierProg.attemptedIds.includes(currentQuestion.id);
 
     const remainingDailyCap = Math.max(
       0,
@@ -140,34 +259,40 @@ function SubjectPlayContent() {
     let coinDelta = 0;
     let nextCoinsEarnedToday = state.coinsEarnedToday;
 
-    if (isCorrect) {
-      if (!alreadyCorrect && remainingDailyCap > 0) {
+    if (!alreadyAttemptedFirstTime) {
+      if (isCorrect && remainingDailyCap > 0) {
         coinDelta = Math.min(state.correctPoints, remainingDailyCap);
         nextCoinsEarnedToday += coinDelta;
+      } else if (!isCorrect) {
+        coinDelta = -Math.min(state.totalCoins, state.wrongPenalty);
       }
-    } else {
-      coinDelta = -Math.min(state.totalCoins, state.wrongPenalty);
     }
 
     const nextTotalCoins = Math.max(0, state.totalCoins + coinDelta);
 
-    const prevDaily = state.dailyBySubject[subjectMeta.slug] ?? {
-      date: todayKey,
-      questionsAnswered: 0,
-      answeredIds: [],
-    };
-    const isNewDailyQ = !prevDaily.answeredIds.includes(currentQuestion.id);
+    const nextAnsweredIds = dailyEntry.answeredIds.includes(currentQuestion.id)
+      ? dailyEntry.answeredIds
+      : [...dailyEntry.answeredIds, currentQuestion.id];
+
+    const nextCompletedAllTime = dailyEntry.completedQuestionIds.includes(
+      currentQuestion.id
+    )
+      ? dailyEntry.completedQuestionIds
+      : [...dailyEntry.completedQuestionIds, currentQuestion.id];
+
+    const batchDoneNow =
+      dailyBatchQuestions.length > 0 &&
+      nextAnsweredIds.length >= dailyBatchQuestions.length;
 
     const nextDailyBySubject = {
       ...state.dailyBySubject,
       [subjectMeta.slug]: {
+        ...dailyEntry,
         date: todayKey,
-        questionsAnswered: isNewDailyQ
-          ? prevDaily.questionsAnswered + 1
-          : prevDaily.questionsAnswered,
-        answeredIds: isNewDailyQ
-          ? [...prevDaily.answeredIds, currentQuestion.id]
-          : prevDaily.answeredIds,
+        questionsAnswered: nextAnsweredIds.length,
+        answeredIds: nextAnsweredIds,
+        batchCompleted: batchDoneNow,
+        completedQuestionIds: nextCompletedAllTime,
       },
     };
 
@@ -175,12 +300,12 @@ function SubjectPlayContent() {
       ...state.tierProgress,
       [subjectMeta.slug]: {
         ...state.tierProgress[subjectMeta.slug],
-        [selectedTier]: {
-          attemptedIds: alreadyAttempted
+        [qTier]: {
+          attemptedIds: prevTierProg.attemptedIds.includes(currentQuestion.id)
             ? prevTierProg.attemptedIds
             : [...prevTierProg.attemptedIds, currentQuestion.id],
           correctIds:
-            isCorrect && !alreadyCorrect
+            isCorrect && !prevTierProg.correctIds.includes(currentQuestion.id)
               ? [...prevTierProg.correctIds, currentQuestion.id]
               : prevTierProg.correctIds,
         },
@@ -193,9 +318,7 @@ function SubjectPlayContent() {
 
     const newActivity: ActivityHistoryEntry = {
       id: `q-${Date.now()}`,
-      summary: `${subjectMeta.title} (${TIER_INFO[selectedTier].name}): ${
-        isCorrect ? "सही उत्तर" : "गलत उत्तर"
-      }`,
+      summary: `${subjectMeta.title}: ${isCorrect ? "सही उत्तर" : "गलत उत्तर"}`,
       coinDelta,
       dateTime: new Date().toLocaleString("hi-IN"),
       dateKey: todayKey,
@@ -221,8 +344,8 @@ function SubjectPlayContent() {
         setFeedbackBanner(
           `शाबाश! सही उत्तर — +${coinDelta} सिक्के जुड़ गए (कुल: ${nextTotalCoins} सिक्के)।`
         );
-      } else if (alreadyCorrect) {
-        setFeedbackBanner("सही उत्तर! इस प्रश्न के सिक्के पहले ही मिल चुके हैं।");
+      } else if (alreadyAttemptedFirstTime) {
+        setFeedbackBanner("सही उत्तर! सिक्के केवल पहले प्रयास में जुड़ते हैं।");
       } else {
         setFeedbackBanner(
           `सही उत्तर! आज की दैनिक सिक्का सीमा (${state.dailyCoinCap}) पूरी हो गई है।`
@@ -238,18 +361,28 @@ function SubjectPlayContent() {
   }
 
   function handleNextQuestion() {
-    if (currentIndex + 1 < tierQuestions.length) {
+    if (currentIndex + 1 < dailyBatchQuestions.length) {
       setCurrentIndex((prev) => prev + 1);
+      setSelectedOption(null);
+      setFeedbackBanner("");
+    } else {
+      // Finished the 5th question in replay mode -> return to completion screen
+      setIsReplayMode(false);
       setSelectedOption(null);
       setFeedbackBanner("");
     }
   }
+
+  const chapterMeta = currentQuestion
+    ? getChapterDisplay(currentQuestion, chapterOrderMap)
+    : null;
 
   return (
     <div className="theme-subject-play-3d min-h-screen text-slate-950">
       <TopHud state={state} />
 
       <main className="mx-auto max-w-4xl space-y-6 px-4 py-6">
+        {/* Top Subject Header */}
         <section className="box-3d-glass p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="space-y-1">
@@ -264,7 +397,11 @@ function SubjectPlayContent() {
                 {subjectMeta.title} • {subjectMeta.bookName}
               </h1>
               <p className="text-xs sm:text-sm font-bold text-slate-800">
-                आज हल किए गए प्रश्न: <strong>{dailyAnswered}</strong> • आज के सिक्के:{" "}
+                आज के प्रश्न:{" "}
+                <strong>
+                  {dailyEntry?.answeredIds.length ?? 0} / {dailyBatchQuestions.length || 5}
+                </strong>{" "}
+                • आज के सिक्के:{" "}
                 <strong>
                   {state.coinsEarnedToday}/{state.dailyCoinCap}
                 </strong>
@@ -276,62 +413,83 @@ function SubjectPlayContent() {
               <span>{state.totalCoins} सिक्के</span>
             </div>
           </div>
-
-          <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-            {([1, 2, 3, 4] as TierNumber[]).map((t) => {
-              const unlocked = isTierUnlocked(state, subjectMeta.slug, t);
-              const pct = getTierCompletionPct(state, subjectMeta.slug, t);
-              const active = selectedTier === t;
-
-              return (
-                <button
-                  key={t}
-                  type="button"
-                  disabled={!unlocked}
-                  onClick={() => setSelectedTier(t)}
-                  className={`rounded-2xl border-2 px-3 py-2 text-left text-xs font-black transition ${
-                    active
-                      ? "border-green-700 bg-green-600 text-white"
-                      : unlocked
-                        ? "border-blue-500 bg-white text-slate-950"
-                        : "border-slate-300 bg-slate-100 text-slate-500 cursor-not-allowed"
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <span>{TIER_INFO[t].name}</span>
-                    {!unlocked && <Lock className="h-3.5 w-3.5" />}
-                  </div>
-                  <div className="mt-0.5 text-[11px] opacity-90">
-                    {TIER_INFO[t].difficultyLabel} ({pct}%)
-                  </div>
-                </button>
-              );
-            })}
-          </div>
         </section>
 
-        {!currentQuestion ? (
+        {/* Daily 5-Question Completion Screen */}
+        {isDailyFinished ? (
+          <section className="box-3d-slab space-y-5 p-7 text-center">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border-4 border-green-600 bg-green-100 text-green-700">
+              <Trophy className="h-9 w-9" />
+            </div>
+
+            <div className="space-y-1.5">
+              <h2 className="text-2xl sm:text-3xl font-black text-slate-950">
+                आज के 5 प्रश्न समाप्त हो गए!
+              </h2>
+              <p className="text-sm sm:text-base font-bold text-slate-800">
+                आपने <strong>{subjectMeta.title}</strong> के आज के सभी प्रश्न पूरे कर लिए हैं।
+                रात <strong>12:00 AM</strong> के बाद नए 5 प्रश्न अपने-आप खुल जाएंगे।
+              </p>
+              <p className="text-xs font-extrabold text-orange-800">
+                यदि आप इन्हीं प्रश्नों का फिर से अभ्यास करना चाहते हैं तो नीचे Restart दबाएँ (सिक्के केवल पहले प्रयास में जुड़ते हैं)।
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={handleRestartPractice}
+                className="btn-3d-glossy btn-3d-amber inline-flex items-center gap-2 px-6 py-3 text-sm font-black"
+              >
+                <RotateCcw className="h-4 w-4" />
+                <span>फिर से अभ्यास करें (Restart)</span>
+              </button>
+
+              <Link
+                href="/"
+                className="btn-3d-glossy btn-3d-emerald inline-flex items-center gap-2 px-6 py-3 text-sm font-black"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                <span>अन्य विषय चुनें</span>
+              </Link>
+            </div>
+          </section>
+        ) : !currentQuestion ? (
           <section className="box-3d-slab p-6 text-center text-sm font-black text-slate-900">
-            इस लेवल में अभी कोई प्रश्न उपलब्ध नहीं है।
+            इस विषय में अभी कोई प्रश्न उपलब्ध नहीं है।
           </section>
         ) : (
           <section className="box-3d-slab space-y-5 p-6">
+            {isReplayMode && (
+              <div className="rounded-2xl border-2 border-amber-500 bg-amber-100 px-4 py-2 text-xs font-black text-amber-950">
+                पुनः अभ्यास मोड (Practice Restart) — इस बार सिक्के नहीं जुड़ेंगे।
+              </div>
+            )}
+
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-xl border-2 border-blue-500 bg-blue-100 px-3 py-1 text-xs font-black text-blue-950">
                 <BookOpen className="h-3.5 w-3.5" />
-                <span>{currentQuestion.chapter}</span>
+                <span>
+                  अध्याय {chapterMeta?.chapterNo}: {chapterMeta?.chapterName}
+                </span>
               </span>
               <span className="rounded-xl border-2 border-amber-500 bg-amber-100 px-3 py-1 text-xs font-black text-amber-950">
-                प्रश्न {currentIndex + 1} / {tierQuestions.length}
+                प्रश्न {currentIndex + 1} / {dailyBatchQuestions.length}
               </span>
             </div>
 
+            {/* Passage Box with Chapter Number + Chapter Name at Top */}
             {currentQuestion.passage && (
               <div className="rounded-2xl border-2 border-orange-400 bg-orange-50 p-4 text-sm font-bold leading-relaxed text-slate-950">
-                <div className="mb-1 flex items-center justify-between">
-                  <span className="text-xs font-black uppercase text-orange-800">
-                    पाठ्यपुस्तक संदर्भ (Passage)
-                  </span>
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2 border-b-2 border-orange-200 pb-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-lg bg-orange-600 px-2.5 py-0.5 text-xs font-black text-white">
+                      अध्याय {chapterMeta?.chapterNo}
+                    </span>
+                    <span className="text-xs sm:text-sm font-black text-orange-950">
+                      {chapterMeta?.chapterName}
+                    </span>
+                  </div>
                   <button
                     type="button"
                     onClick={() => handleSpeak(currentQuestion.passage || "")}
@@ -423,13 +581,12 @@ function SubjectPlayContent() {
                 <button
                   type="button"
                   onClick={handleNextQuestion}
-                  disabled={currentIndex + 1 >= tierQuestions.length}
-                  className="btn-3d-glossy btn-3d-emerald inline-flex items-center gap-2 px-5 py-2.5 text-sm font-black disabled:opacity-50"
+                  className="btn-3d-glossy btn-3d-emerald inline-flex items-center gap-2 px-5 py-2.5 text-sm font-black"
                 >
                   <span>
-                    {currentIndex + 1 < tierQuestions.length
+                    {currentIndex + 1 < dailyBatchQuestions.length
                       ? "अगला प्रश्न"
-                      : "लेवल पूरा हुआ"}
+                      : "समाप्त करें"}
                   </span>
                   <ArrowRight className="h-4 w-4" />
                 </button>

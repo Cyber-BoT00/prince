@@ -38,6 +38,7 @@ export interface McqItem {
   tier: TierNumber;
   level?: TierNumber | string;
   chapter: string;
+  chapterNumber?: number | string;
   passageId?: string;
   passage?: string;
   question: string;
@@ -55,6 +56,9 @@ export interface DailySubjectEntry {
   date: string;
   questionsAnswered: number;
   answeredIds: string[];
+  batchQuestionIds: string[];
+  batchCompleted: boolean;
+  completedQuestionIds: string[];
 }
 
 export interface RedemptionItem {
@@ -290,16 +294,27 @@ export function canViewRedemptionCode(
   return afterStart && beforeEnd;
 }
 
+function createEmptyDailyEntry(todayKey: string): DailySubjectEntry {
+  return {
+    date: todayKey,
+    questionsAnswered: 0,
+    answeredIds: [],
+    batchQuestionIds: [],
+    batchCompleted: false,
+    completedQuestionIds: [],
+  };
+}
+
 function createEmptyDailyBySubject(
   todayKey: string
 ): Record<SubjectSlug, DailySubjectEntry> {
   return {
-    hindi: { date: todayKey, questionsAnswered: 0, answeredIds: [] },
-    english: { date: todayKey, questionsAnswered: 0, answeredIds: [] },
-    maths: { date: todayKey, questionsAnswered: 0, answeredIds: [] },
-    science: { date: todayKey, questionsAnswered: 0, answeredIds: [] },
-    "social-science": { date: todayKey, questionsAnswered: 0, answeredIds: [] },
-    sanskrit: { date: todayKey, questionsAnswered: 0, answeredIds: [] },
+    hindi: createEmptyDailyEntry(todayKey),
+    english: createEmptyDailyEntry(todayKey),
+    maths: createEmptyDailyEntry(todayKey),
+    science: createEmptyDailyEntry(todayKey),
+    "social-science": createEmptyDailyEntry(todayKey),
+    sanskrit: createEmptyDailyEntry(todayKey),
   };
 }
 
@@ -363,25 +378,64 @@ export function normalizePlayerState(
   if (!raw) return base;
 
   const isSameDay = raw.todayDate === todayKey;
+  const dailyLimit = Number(raw.dailyQuestionsPerSubject) || base.dailyQuestionsPerSubject;
 
   const mergedDaily: Record<SubjectSlug, DailySubjectEntry> = {
     ...base.dailyBySubject,
   };
+
   (Object.keys(mergedDaily) as SubjectSlug[]).forEach((slug) => {
     const incoming = raw.dailyBySubject?.[slug];
-    if (incoming && incoming.date === todayKey && isSameDay) {
+    const completedAllTime = Array.isArray(incoming?.completedQuestionIds)
+      ? incoming.completedQuestionIds
+      : [];
+
+    if (!incoming) {
+      mergedDaily[slug] = createEmptyDailyEntry(todayKey);
+      return;
+    }
+
+    const prevBatch = Array.isArray(incoming.batchQuestionIds)
+      ? incoming.batchQuestionIds
+      : [];
+    const prevAnswered = Array.isArray(incoming.answeredIds)
+      ? incoming.answeredIds
+      : [];
+    const wasCompleted =
+      Boolean(incoming.batchCompleted) ||
+      (prevBatch.length > 0 && prevAnswered.length >= Math.min(dailyLimit, prevBatch.length));
+
+    if (isSameDay && incoming.date === todayKey) {
+      // Same calendar day: keep exact current batch and progress
       mergedDaily[slug] = {
         date: todayKey,
-        questionsAnswered: Number(incoming.questionsAnswered) || 0,
-        answeredIds: Array.isArray(incoming.answeredIds)
-          ? incoming.answeredIds
-          : [],
+        questionsAnswered: Number(incoming.questionsAnswered) || prevAnswered.length,
+        answeredIds: prevAnswered,
+        batchQuestionIds: prevBatch,
+        batchCompleted: wasCompleted,
+        completedQuestionIds: completedAllTime,
       };
-    } else {
+    } else if (wasCompleted) {
+      // New day (after 12:00 AM) AND yesterday's 5 questions were finished:
+      // Clear batch so 5 brand-new unseen questions are assigned today
       mergedDaily[slug] = {
         date: todayKey,
         questionsAnswered: 0,
         answeredIds: [],
+        batchQuestionIds: [],
+        batchCompleted: false,
+        completedQuestionIds: completedAllTime,
+      };
+    } else {
+      // New day (after 12:00 AM) BUT yesterday's 5 questions were NOT finished:
+      // Keep the exact same batchQuestionIds so the student finishes them first
+      mergedDaily[slug] = {
+        date: todayKey,
+        questionsAnswered: prevAnswered.length,
+        answeredIds: prevAnswered,
+        batchQuestionIds: prevBatch,
+        batchCompleted: false,
+        completedQuestionIds: completedAllTime,
       };
     }
   });
@@ -409,8 +463,7 @@ export function normalizePlayerState(
       ? Math.max(0, Number(raw.coinsEarnedToday) || 0)
       : 0,
     dailyCoinCap: Number(raw.dailyCoinCap) || base.dailyCoinCap,
-    dailyQuestionsPerSubject:
-      Number(raw.dailyQuestionsPerSubject) || base.dailyQuestionsPerSubject,
+    dailyQuestionsPerSubject: dailyLimit,
     minSubjectsPerDay: Number(raw.minSubjectsPerDay) || base.minSubjectsPerDay,
     correctPoints: Number(raw.correctPoints) || base.correctPoints,
     wrongPenalty: Number(raw.wrongPenalty) || base.wrongPenalty,

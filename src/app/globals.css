@@ -54,7 +54,6 @@
   }
 }
 
-/* Force Common Translucent Utility Backgrounds to Solid Opaque Surfaces */
 .bg-white\/10,
 .bg-white\/15,
 .bg-white\/20,
@@ -92,7 +91,6 @@
   background-color: #fecdd3 !important;
 }
 
-/* Animated Full-Color Background Flow + Shimmer */
 @keyframes fullColorFlow {
   0% {
     background-position: 0% 50%;
@@ -127,17 +125,17 @@
   }
 }
 
+/* Pure Vertical Floating Only (No Rotation) */
 @keyframes floatPaperSheet {
   0%,
   100% {
-    transform: translate3d(0px, 0px, 0px) rotate(-0.6deg);
+    transform: translate3d(0px, 0px, 0px);
   }
   50% {
-    transform: translate3d(0px, -9px, 0px) rotate(0.6deg);
+    transform: translate3d(0px, -9px, 0px);
   }
 }
 
-/* Vibrant Full-Color Animated Page Themes (Yellow, Blue, Green, White, Orange, Red) */
 .theme-home-3d {
   position: relative;
   min-height: 100vh;
@@ -193,7 +191,6 @@
   border-radius: 28px;
 }
 
-/* Bold Colorful Typography (Zero Shadows) */
 .text-3d-title {
   color: #0f172a;
   letter-spacing: -0.025em;
@@ -204,7 +201,6 @@
   color: #1e293b;
 }
 
-/* Rich Solid Boxes & Slabs with Animated Shimmer */
 .box-3d-slab,
 .box-3d-glass {
   position: relative;
@@ -248,7 +244,6 @@
   box-shadow: 0 16px 32px #94a3b8;
 }
 
-/* Vibrant Animated Glossy Buttons (Yellow, Green, Red) */
 .btn-3d-glossy {
   position: relative;
   overflow: hidden;
@@ -305,7 +300,7 @@
   box-shadow: 0 6px 16px #fca5a5;
 }
 
-/* Floating Full-Color Animated Paper Sheet Cards */
+/* Floating Full-Color Animated Paper Sheet Cards (No Rotation) */
 .paper-3d-sheet {
   position: relative;
   overflow: hidden;
@@ -340,7 +335,6 @@
   box-shadow: 0 18px 34px #94a3b8;
 }
 
-/* 6 Full-Color Solid Cards: Red, Blue, Green, Orange, Yellow, White-Sky */
 .paper-sheet-0 {
   background: linear-gradient(155deg, #ffe4e6 0%, #fecdd3 55%, #fda4af 100%);
   border-color: #ef4444;
@@ -372,7 +366,6 @@
   animation-delay: -3s;
 }
 
-/* Bold Big Smooth Shadow-Free Subject Titles */
 .text-3d-subject-0,
 .text-3d-subject-1,
 .text-3d-subject-2,
@@ -404,7 +397,7 @@
   color: #0369a1;
 }
 
-/* Official Google Play Recharge Gift Card Layout */
+/* Official Google Play Recharge Gift Card Layout (Pure Floating, No Rotation) */
 .gplay-retail-card {
   position: relative;
   overflow: hidden;
@@ -412,11 +405,12 @@
   border: 3px solid #cbd5e1;
   background-color: #ffffff;
   box-shadow: 0 14px 30px #cbd5e1;
+  animation: floatPaperSheet 4.2s ease-in-out infinite;
   transition: transform 0.22s ease, border-color 0.22s ease;
 }
 
 .gplay-retail-card:hover {
-  transform: translateY(-5px) scale(1.015);
+  transform: translateY(-6px) scale(1.015);
   border-color: #2563eb;
 }
 
@@ -452,7 +446,6 @@
   pointer-events: none;
 }
 
-/* Retail Hanger T-Slot Punchhole */
 .gplay-hanger-slot {
   position: relative;
   width: 96px;
