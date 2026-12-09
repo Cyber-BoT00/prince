@@ -202,12 +202,8 @@ export default function RewardsPage() {
         setState(localFirst);
         const synced = await loginPlayerAsync();
         if (active) {
-          const merged: LocalPlayerState =
-            localFirst.totalCoins > synced.totalCoins
-              ? { ...synced, totalCoins: localFirst.totalCoins }
-              : synced;
-          setState(merged);
-          savePlayerState(merged);
+          setState(synced);
+          savePlayerState(synced);
         }
       }
 
@@ -231,6 +227,7 @@ export default function RewardsPage() {
             setLoggedIn(true);
             const synced = await loginPlayerAsync();
             setState(synced);
+            savePlayerState(synced);
           }}
         />
       </div>
@@ -367,7 +364,6 @@ export default function RewardsPage() {
           )}
         </section>
 
-        {/* 8 Card Mount Tiers: ₹9–70 to ₹799–4700 */}
         <section className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {REWARD_TIERS.map((tier) => {
             const hasEnough = state.totalCoins >= tier.coins;
@@ -438,7 +434,6 @@ export default function RewardsPage() {
           })}
         </section>
 
-        {/* Redeemed Google Play Gift Cards (Shown only after redemption exists) */}
         <section className="box-3d-slab p-6 space-y-4">
           <h2 className="text-xl font-black text-slate-950">
             मेरे गिफ्ट कार्ड ({visibleRedemptions.length})
@@ -462,7 +457,6 @@ export default function RewardsPage() {
           )}
         </section>
 
-        {/* Activity History */}
         <section className="box-3d-slab p-6 space-y-3">
           <h2 className="text-xl font-black text-slate-950">
             रिवॉर्ड गतिविधि इतिहास ({activityHistory.length})

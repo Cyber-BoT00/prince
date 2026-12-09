@@ -118,7 +118,6 @@ function SubjectPlayContent() {
             localEntry && localEntry.batchQuestionIds.length > 0;
           const normalized = normalizePlayerState({
             ...synced,
-            totalCoins: Math.max(localFirst.totalCoins, synced.totalCoins),
             dailyBySubject: keepLocalBatch
               ? {
                   ...synced.dailyBySubject,
@@ -215,6 +214,7 @@ function SubjectPlayContent() {
             setLoggedIn(true);
             const synced = await loginPlayerAsync();
             setState(synced);
+            savePlayerState(synced);
           }}
         />
       </div>

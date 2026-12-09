@@ -78,13 +78,9 @@ export default function HomePage() {
 
         const synced = await loginPlayerAsync();
         if (active) {
-          const merged: LocalPlayerState =
-            localFirst.totalCoins > synced.totalCoins
-              ? { ...synced, totalCoins: localFirst.totalCoins }
-              : synced;
-          setState(merged);
-          savePlayerState(merged);
-          setActiveBroadcast(getActiveBroadcast(merged));
+          setState(synced);
+          savePlayerState(synced);
+          setActiveBroadcast(getActiveBroadcast(synced));
         }
       }
 
@@ -134,6 +130,7 @@ export default function HomePage() {
             setActiveBroadcast(getActiveBroadcast(loggedState));
             const synced = await loginPlayerAsync();
             setState(synced);
+            savePlayerState(synced);
             setActiveBroadcast(getActiveBroadcast(synced));
           }}
         />
