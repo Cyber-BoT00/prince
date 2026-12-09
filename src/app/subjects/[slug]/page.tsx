@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
@@ -33,7 +33,7 @@ import {
   savePlayerState,
 } from "@/lib/gameRules";
 
-export default function SubjectPlayPage() {
+function SubjectPlayContent() {
   const params = useParams<{ slug: string }>();
   const slug = (params?.slug || "hindi") as SubjectSlug;
 
@@ -62,7 +62,6 @@ export default function SubjectPlayPage() {
         setState(localFirst);
         const synced = await loginPlayerAsync();
         if (active) {
-          // Keep whichever coin count is higher so stale cloud data never wipes new coins
           const merged: LocalPlayerState =
             localFirst.totalCoins > synced.totalCoins
               ? { ...synced, totalCoins: localFirst.totalCoins }
@@ -251,7 +250,6 @@ export default function SubjectPlayPage() {
       <TopHud state={state} />
 
       <main className="mx-auto max-w-4xl space-y-6 px-4 py-6">
-        {/* Top Subject Header */}
         <section className="box-3d-glass p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="space-y-1">
@@ -279,7 +277,6 @@ export default function SubjectPlayPage() {
             </div>
           </div>
 
-          {/* Tier Selector */}
           <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             {([1, 2, 3, 4] as TierNumber[]).map((t) => {
               const unlocked = isTierUnlocked(state, subjectMeta.slug, t);
@@ -313,7 +310,6 @@ export default function SubjectPlayPage() {
           </div>
         </section>
 
-        {/* Question Card */}
         {!currentQuestion ? (
           <section className="box-3d-slab p-6 text-center text-sm font-black text-slate-900">
             इस लेवल में अभी कोई प्रश्न उपलब्ध नहीं है।
@@ -443,5 +439,13 @@ export default function SubjectPlayPage() {
         )}
       </main>
     </div>
+  );
+}
+
+export default function SubjectPlayPage() {
+  return (
+    <Suspense fallback={null}>
+      <SubjectPlayContent />
+    </Suspense>
   );
 }
