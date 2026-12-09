@@ -28,6 +28,7 @@ import {
   getTodayKey,
   getUpcomingSundayEndMs,
   loadPlayerState,
+  savePlayerState,
 } from "@/lib/gameRules";
 
 const ADMIN_PASSWORD = "841694";
@@ -184,17 +185,22 @@ export default function AdminPanelPage() {
   const broadcasts = state.broadcastHistory || [];
   const dismissedIds = state.dismissedRedeemIds ?? [];
 
-  function persistAll(
+  async function persistAll(
     nextState: LocalPlayerState,
     nextHistory: AdminHistoryItem[],
     bannerText: string
   ) {
     setState(nextState);
+    savePlayerState(nextState);
     setHistoryList(nextHistory);
     setStatusBanner(bannerText);
-    void syncAccountProgress(nextState);
     if (typeof window !== "undefined") {
       window.localStorage.setItem(ADMIN_HISTORY_KEY, JSON.stringify(nextHistory));
+    }
+    try {
+      await syncAccountProgress(nextState);
+    } catch {
+      // Local state is already saved; Supabase sync will retry on next action
     }
   }
 
@@ -220,7 +226,7 @@ export default function AdminPanelPage() {
       `${coinReason || "सिक्का अपडेट"} (${mode === "add" ? "+" : "-"}${amt})`,
       actualDelta
     );
-    persistAll(
+    void persistAll(
       updated,
       nextHist,
       `सिक्के अपडेट हो गए: अब कुल ${nextCoins} सिक्के हैं।`
@@ -269,7 +275,7 @@ export default function AdminPanelPage() {
       0
     );
 
-    persistAll(
+    void persistAll(
       updated,
       nextHist,
       `${item.tierLabel} का कोड (${getModeLabel(mode)}) सेव कर दिया गया।`
@@ -289,7 +295,7 @@ export default function AdminPanelPage() {
       `रिडीम कार्ड हटाया गया (${item.tierLabel} • कोड: ${item.giftCode || "N/A"})`,
       0
     );
-    persistAll(
+    void persistAll(
       updated,
       nextHist,
       `${item.tierLabel} का रिडीम कोड कार्ड रिवॉर्ड पेज से हटा दिया गया है।`
@@ -309,7 +315,7 @@ export default function AdminPanelPage() {
       `रिडीम कार्ड वापस चालू किया गया (${item.tierLabel} • कोड: ${item.giftCode || "N/A"})`,
       0
     );
-    persistAll(
+    void persistAll(
       updated,
       nextHist,
       `${item.tierLabel} का रिडीम कोड कार्ड रिवॉर्ड पेज पर वापस दिखा दिया गया है।`
@@ -353,7 +359,7 @@ export default function AdminPanelPage() {
       item.coinsSpent
     );
 
-    persistAll(
+    void persistAll(
       updated,
       nextHist,
       `${item.coinsSpent} सिक्के वापस जुड़ गए और ${days} दिन देरी का संदेश 24 घंटे के लिए लगा दिया गया।`
@@ -379,7 +385,7 @@ export default function AdminPanelPage() {
       broadcastHistory: [record, ...(state.broadcastHistory || [])],
     };
     setBroadcastText("");
-    persistAll(
+    void persistAll(
       updated,
       nextHist,
       "संदेश होमस्क्रीन के ऊपर 24 घंटे के लिए लगा दिया गया है और एडमिन लॉग में स्थायी रूप से सेव है।"
@@ -414,6 +420,7 @@ export default function AdminPanelPage() {
             onClick={async () => {
               const synced = await loginPlayerAsync();
               setState(synced);
+              savePlayerState(synced);
               setStatusBanner("लेटेस्ट डेटा रीफ्रेश और सिंक हो गया।");
             }}
             className="btn-3d-glossy btn-3d-emerald inline-flex items-center gap-1.5 px-4 py-2.5 text-xs sm:text-sm"
