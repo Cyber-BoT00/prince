@@ -9,7 +9,12 @@ import {
   isPlayerLoggedIn,
   syncAccountProgress,
 } from "@/lib/auth";
-import { LocalPlayerState, getDefaultState, loadPlayerState } from "@/lib/gameRules";
+import {
+  LocalPlayerState,
+  getDefaultState,
+  loadPlayerState,
+  savePlayerState,
+} from "@/lib/gameRules";
 
 export default function SettingsPage() {
   const [ready, setReady] = useState(false);
@@ -30,12 +35,14 @@ export default function SettingsPage() {
 
   if (!loggedIn || !state) {
     return (
-      <LoginGate
-        onSuccess={(loggedState) => {
-          setState(loggedState);
-          setLoggedIn(true);
-        }}
-      />
+      <div className="theme-home-3d min-h-screen">
+        <LoginGate
+          onSuccess={(loggedState) => {
+            setState(loggedState);
+            setLoggedIn(true);
+          }}
+        />
+      </div>
     );
   }
 
@@ -44,7 +51,8 @@ export default function SettingsPage() {
     if (!state) return;
     const lockedNameState = { ...state, studentName: FIXED_LOGIN_ID };
     setState(lockedNameState);
-    syncAccountProgress(lockedNameState);
+    savePlayerState(lockedNameState);
+    void syncAccountProgress(lockedNameState);
     setSavedNotice(true);
     setTimeout(() => setSavedNotice(false), 2000);
   }
@@ -60,7 +68,8 @@ export default function SettingsPage() {
       })),
     };
     setState(updated);
-    syncAccountProgress(updated);
+    savePlayerState(updated);
+    void syncAccountProgress(updated);
   }
 
   function resetAll() {
@@ -69,28 +78,28 @@ export default function SettingsPage() {
       studentName: FIXED_LOGIN_ID,
     };
     setState(fresh);
-    syncAccountProgress(fresh);
+    savePlayerState(fresh);
+    void syncAccountProgress(fresh);
   }
 
   return (
-    <div className="eye-safe-bg min-h-screen text-stone-900">
+    <div className="theme-home-3d min-h-screen text-slate-950">
       <TopHud state={state} />
 
       <main className="mx-auto max-w-3xl space-y-6 px-4 py-6">
-        <div>
-          <h1 className="text-2xl font-black text-stone-900">सेटिंग</h1>
-          <p className="text-sm font-bold text-stone-600">
-            +5/-1 स्कोर, रोज़ के 60 सिक्के, 5 सेकंड रुकने का समय और रविवार रिडीम
-            नियम लॉक हैं। डेटा Supabase में सेव होता है।
+        <section className="box-3d-glass p-6">
+          <h1 className="text-3d-title text-2xl sm:text-3xl font-black text-slate-950">
+            सेटिंग
+          </h1>
+          <p className="mt-1 text-sm font-bold text-slate-800">
+            +5/-1 स्कोर, रोज़ के 60 सिक्के, रुकने का समय और रविवार रिडीम नियम
+            लॉक हैं। डेटा Supabase और लोकल स्टोरेज दोनों में सेव होता है।
           </p>
-        </div>
+        </section>
 
-        <form
-          onSubmit={handleSave}
-          className="eye-safe-card space-y-4 p-6"
-        >
+        <form onSubmit={handleSave} className="box-3d-slab space-y-4 p-6">
           <div>
-            <label className="block text-xs font-black text-stone-900">
+            <label className="block text-xs font-black text-slate-900">
               लॉगिन आईडी (लॉक)
             </label>
             <input
@@ -98,32 +107,32 @@ export default function SettingsPage() {
               value={FIXED_LOGIN_ID}
               readOnly
               disabled
-              className="mt-1 w-full cursor-not-allowed rounded-xl border border-stone-300 bg-[#dfd9cc] px-3.5 py-2 text-sm font-black text-stone-900"
+              className="mt-1 w-full cursor-not-allowed rounded-xl border-2 border-slate-300 bg-slate-100 px-3.5 py-2 text-sm font-black text-slate-900"
             />
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="rounded-2xl bg-[#e2f2ea] p-3.5 border border-emerald-300/70">
-              <div className="flex items-center justify-between text-xs font-black text-emerald-950">
+            <div className="rounded-2xl border-2 border-green-500 bg-green-100 p-3.5">
+              <div className="flex items-center justify-between text-xs font-black text-green-950">
                 <span>सही जवाब (लॉक)</span>
                 <Lock className="h-3.5 w-3.5" />
               </div>
-              <div className="mt-1 text-lg font-black text-emerald-800">
+              <div className="mt-1 text-lg font-black text-green-800">
                 +5 सिक्के
               </div>
             </div>
 
-            <div className="rounded-2xl bg-[#f7e1e6] p-3.5 border border-rose-300/70">
-              <div className="flex items-center justify-between text-xs font-black text-rose-950">
+            <div className="rounded-2xl border-2 border-red-400 bg-red-100 p-3.5">
+              <div className="flex items-center justify-between text-xs font-black text-red-950">
                 <span>गलत जवाब (लॉक)</span>
                 <Lock className="h-3.5 w-3.5" />
               </div>
-              <div className="mt-1 text-lg font-black text-rose-800">
+              <div className="mt-1 text-lg font-black text-red-800">
                 -1 सिक्का
               </div>
             </div>
 
-            <div className="rounded-2xl bg-[#f3ead6] p-3.5 border border-amber-300/70">
+            <div className="rounded-2xl border-2 border-amber-500 bg-amber-100 p-3.5">
               <div className="flex items-center justify-between text-xs font-black text-amber-950">
                 <span>रोज़ के सिक्कों की सीमा (लॉक)</span>
                 <Lock className="h-3.5 w-3.5" />
@@ -133,25 +142,25 @@ export default function SettingsPage() {
               </div>
             </div>
 
-            <div className="rounded-2xl bg-[#e3ecea] p-3.5 border border-teal-300/70">
-              <div className="flex items-center justify-between text-xs font-black text-teal-950">
+            <div className="rounded-2xl border-2 border-blue-400 bg-blue-100 p-3.5">
+              <div className="flex items-center justify-between text-xs font-black text-blue-950">
                 <span>गलत जवाब रुकने का समय (लॉक)</span>
                 <Lock className="h-3.5 w-3.5" />
               </div>
-              <div className="mt-1 text-lg font-black text-teal-900">
+              <div className="mt-1 text-lg font-black text-blue-900">
                 {state.cooldownSeconds} सेकंड
               </div>
             </div>
           </div>
 
-          <div className="rounded-2xl bg-[#e3dfd3] p-3.5 border border-stone-300 text-xs font-black text-stone-900">
+          <div className="rounded-2xl border-2 border-orange-400 bg-orange-100 p-3.5 text-xs font-black text-orange-950">
             इनाम नियम (लॉक): रविवार 7:00 AM से रात 10:00 PM तक, हफ्ते में 1 बार।
           </div>
 
           <div className="flex flex-wrap items-center gap-3 pt-2">
             <button
               type="submit"
-              className="btn-3d-rich btn-indigo-3d inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-black"
+              className="btn-3d-glossy btn-3d-amber inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-black"
             >
               <Check className="h-4 w-4" />
               <span>क्लाउड सिंक करें</span>
@@ -160,7 +169,7 @@ export default function SettingsPage() {
             <button
               type="button"
               onClick={approveAllPending}
-              className="btn-3d-rich btn-emerald-3d px-4 py-2.5 text-sm font-black"
+              className="btn-3d-glossy btn-3d-emerald px-4 py-2.5 text-sm font-black"
             >
               इनाम मंजूर करें
             </button>
@@ -168,14 +177,14 @@ export default function SettingsPage() {
             <button
               type="button"
               onClick={resetAll}
-              className="btn-3d-rich btn-coral-3d inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-black"
+              className="btn-3d-glossy btn-3d-rose inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-black"
             >
               <RotateCcw className="h-4 w-4" />
               <span>डेटा रीसेट करें</span>
             </button>
 
             {savedNotice && (
-              <span className="text-xs font-black text-emerald-800">
+              <span className="text-xs font-black text-green-800">
                 Supabase में सेव हो गया!
               </span>
             )}

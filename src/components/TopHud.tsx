@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Flame, Gift, Home, Layers, LogOut } from "lucide-react";
+import { Flame, Gift, Home, Layers, LogOut, Settings } from "lucide-react";
 import { logoutPlayer } from "@/lib/auth";
 import { LocalPlayerState } from "@/lib/gameRules";
 import { GlbStage3D } from "@/components/GlbStage3D";
@@ -49,6 +49,7 @@ export function TopHud({ state }: TopHudProps) {
     { href: "/", label: "होम", icon: Home },
     { href: "/subjects", label: "विषय", icon: Layers },
     { href: "/rewards", label: "इनाम", icon: Gift },
+    { href: "/settings", label: "सेटिंग", icon: Settings },
   ];
 
   return (
@@ -80,7 +81,7 @@ export function TopHud({ state }: TopHudProps) {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs sm:text-sm font-black transition ${
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs sm:text-sm font-black transition ${
                     active
                       ? "bg-blue-600 text-white"
                       : "border-2 border-slate-200 bg-slate-50 text-slate-800 hover:border-blue-400 hover:bg-blue-50"
