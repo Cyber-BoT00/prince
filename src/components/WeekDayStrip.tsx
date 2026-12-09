@@ -27,8 +27,8 @@ export function WeekDayStrip() {
 
   if (!now) {
     return (
-      <section className="eye-safe-card p-5">
-        <div className="h-24 animate-pulse rounded-2xl bg-[#e3dfd3]" />
+      <section className="box-3d-slab p-5">
+        <div className="h-24 animate-pulse rounded-2xl bg-amber-100" />
       </section>
     );
   }
@@ -38,17 +38,11 @@ export function WeekDayStrip() {
   const redeemAllowed = isRedemptionDayAllowed(now);
 
   return (
-    <section
-      className={
-        isSunday
-          ? "sunday-excited-card p-5 sm:p-6"
-          : "eye-safe-card p-5 sm:p-6"
-      }
-    >
+    <section className="box-3d-slab p-5 sm:p-6">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-xl bg-amber-200/90 px-3 py-1 text-xs font-black text-amber-950">
+            <span className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500 bg-amber-100 px-3 py-1 text-xs font-black text-amber-950">
               {isSunday ? (
                 <HindiAksharMark className="h-4 w-4 text-[11px]" />
               ) : (
@@ -56,35 +50,35 @@ export function WeekDayStrip() {
               )}
               <span>
                 {isSunday
-                  ? "रविवार: गिफ्ट कोड दिन"
-                  : "सोम–शनि रिडीम • कस्टम कोड समय"}
+                  ? "रविवार: रिडीम और गिफ्ट कार्ड दिन"
+                  : "रविवार को रिडीम खुलता है"}
               </span>
             </span>
 
-            <span className="inline-flex items-center gap-1 rounded-xl bg-[#e3dfd3] px-3 py-1 text-xs font-extrabold text-stone-800">
-              <Clock className="h-3.5 w-3.5 text-teal-700" />
+            <span className="inline-flex items-center gap-1 rounded-xl border border-blue-400 bg-blue-50 px-3 py-1 text-xs font-extrabold text-slate-900">
+              <Clock className="h-3.5 w-3.5 text-blue-700" />
               <span>
                 {redeemAllowed
-                  ? "आज रिडीम अनुरोध खुला है"
-                  : "आज रविवार है: नया रिडीम बंद"}
+                  ? "आज रविवार है: रिडीम अनुरोध खुला है"
+                  : "रिडीम केवल रविवार को खुलता है"}
               </span>
             </span>
           </div>
 
-          <h2 className="text-lg sm:text-xl font-black text-stone-900">
+          <h2 className="text-lg sm:text-xl font-black text-slate-950">
             साप्ताहिक रिडीम और कोड शेड्यूल
           </h2>
-          <p className="text-xs sm:text-sm font-bold text-stone-700">
-            सोमवार से शनिवार तक गिफ्ट कार्ड रिडीम करें; कोड एडमिन के विकल्प (अभी
-            से, रविवार, या आज से रविवार तक) के अनुसार कार्ड में दिखेगा।
+          <p className="text-xs sm:text-sm font-bold text-slate-700">
+            सोमवार से शनिवार तक सिक्के कमाएँ और रविवार को Google Play Recharge
+            गिफ्ट कार्ड रिडीम करें।
           </p>
         </div>
 
         <Link
           href="/rewards"
-          className="btn-3d-rich btn-gold-3d inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-black"
+          className="btn-3d-glossy btn-3d-amber inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs sm:text-sm font-black"
         >
-          <Gift className="h-4 w-4 text-stone-950" />
+          <Gift className="h-4 w-4 text-slate-950" />
           <span>इनाम पेज खोलें</span>
         </Link>
       </div>
@@ -96,17 +90,17 @@ export function WeekDayStrip() {
           return (
             <div
               key={d.dayIndex}
-              className={`rounded-xl border px-2 py-2.5 text-center transition ${
+              className={`rounded-xl border-2 px-2 py-2.5 text-center transition ${
                 isToday
-                  ? "border-teal-700 bg-[#0f766e] text-stone-50"
+                  ? "border-green-700 bg-green-600 text-white"
                   : isSun
-                  ? "border-amber-500 bg-amber-200/80 text-amber-950"
-                  : "border-stone-300 bg-[#e6e2d6] text-stone-800"
+                    ? "border-orange-500 bg-amber-100 text-amber-950"
+                    : "border-blue-300 bg-white text-slate-900"
               }`}
             >
               <div className="text-xs font-black">{d.short}</div>
-              <div className="mt-0.5 text-[10px] font-bold opacity-85">
-                {isSun ? "रविवार" : "रिडीम"}
+              <div className="mt-0.5 text-[10px] font-bold opacity-90">
+                {isSun ? "रिडीम" : "अभ्यास"}
               </div>
             </div>
           );

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useEffect, useMemo, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
@@ -42,7 +42,6 @@ function getChapterDisplay(
       ? String(question.chapterNumber)
       : null;
 
-  // Match patterns like "अध्याय 3: ...", "पाठ 2 - ...", "Chapter 4: ..."
   const match = raw.match(/(?:अध्याय|पाठ|Chapter|Ch\.?)\s*([0-9०-९]+)\s*[:\-–.]?\s*(.*)/i);
   if (match) {
     return {
@@ -69,18 +68,19 @@ function SubjectPlayContent() {
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
   const [feedbackBanner, setFeedbackBanner] = useState<string>("");
   const [isReplayMode, setIsReplayMode] = useState(false);
+  const [showCompletionScreen, setShowCompletionScreen] = useState(false);
+
+  const initializedSubjectRef = useRef<string | null>(null);
 
   const subjectMeta = useMemo(
     () => SUBJECTS.find((s) => s.slug === slug) ?? SUBJECTS[0],
     [slug]
   );
 
-  // All questions for this subject in order
   const subjectQuestions = useMemo<McqItem[]>(() => {
     return QUESTIONS.filter((q) => q.subject === subjectMeta.slug);
   }, [subjectMeta.slug]);
 
-  // Map each unique chapter name in this subject to a sequential chapter number
   const chapterOrderMap = useMemo(() => {
     const map = new Map<string, number>();
     let count = 1;
@@ -93,7 +93,14 @@ function SubjectPlayContent() {
     return map;
   }, [subjectQuestions]);
 
-  // Load state and ensure today's 5-question batch is initialized
+  useEffect(() => {
+    initializedSubjectRef.current = null;
+    setSelectedOption(null);
+    setFeedbackBanner("");
+    setIsReplayMode(false);
+    setShowCompletionScreen(false);
+  }, [subjectMeta.slug]);
+
   useEffect(() => {
     let active = true;
     async function init() {
@@ -106,11 +113,19 @@ function SubjectPlayContent() {
         setState(localFirst);
         const synced = await loginPlayerAsync();
         if (active) {
-          const normalized = normalizePlayerState(
-            localFirst.totalCoins > synced.totalCoins
-              ? { ...synced, totalCoins: localFirst.totalCoins }
-              : synced
-          );
+          const localEntry = localFirst.dailyBySubject[subjectMeta.slug];
+          const keepLocalBatch =
+            localEntry && localEntry.batchQuestionIds.length > 0;
+          const normalized = normalizePlayerState({
+            ...synced,
+            totalCoins: Math.max(localFirst.totalCoins, synced.totalCoins),
+            dailyBySubject: keepLocalBatch
+              ? {
+                  ...synced.dailyBySubject,
+                  [subjectMeta.slug]: localEntry,
+                }
+              : synced.dailyBySubject,
+          });
           setState(normalized);
           savePlayerState(normalized);
         }
@@ -122,30 +137,30 @@ function SubjectPlayContent() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [subjectMeta.slug]);
 
-  // Assign a persistent 5-question batch for this subject if none is assigned yet
   useEffect(() => {
     if (!state || subjectQuestions.length === 0) return;
+    if (initializedSubjectRef.current === subjectMeta.slug) return;
 
     const todayKey = getTodayKey();
     const dailyLimit = Math.max(1, state.dailyQuestionsPerSubject || 5);
     const entry = state.dailyBySubject[subjectMeta.slug];
 
     if (entry && entry.batchQuestionIds.length > 0) {
-      // Position user on first unanswered question of the batch (if not completed)
-      if (!entry.batchCompleted && !isReplayMode) {
+      initializedSubjectRef.current = subjectMeta.slug;
+      if (entry.batchCompleted) {
+        setShowCompletionScreen(true);
+      } else {
         const nextUnansweredIdx = entry.batchQuestionIds.findIndex(
           (id) => !entry.answeredIds.includes(id)
         );
-        if (nextUnansweredIdx >= 0) {
-          setCurrentIndex(nextUnansweredIdx);
-        }
+        setCurrentIndex(nextUnansweredIdx >= 0 ? nextUnansweredIdx : 0);
+        setShowCompletionScreen(false);
       }
       return;
     }
 
-    // Pick 5 unseen questions that have never been completed before
     const completedSet = new Set(entry?.completedQuestionIds ?? []);
     const unseen = subjectQuestions.filter((q) => !completedSet.has(q.id));
     const pool = unseen.length >= dailyLimit ? unseen : subjectQuestions;
@@ -169,6 +184,7 @@ function SubjectPlayContent() {
       },
     };
 
+    initializedSubjectRef.current = subjectMeta.slug;
     setState(updated);
     savePlayerState(updated);
     void syncAccountProgress(updated);
@@ -176,9 +192,9 @@ function SubjectPlayContent() {
     setSelectedOption(null);
     setFeedbackBanner("");
     setIsReplayMode(false);
-  }, [state, subjectMeta.slug, subjectQuestions, isReplayMode]);
+    setShowCompletionScreen(false);
+  }, [state, subjectMeta.slug, subjectQuestions]);
 
-  // Resolve the 5 McqItem objects for the active daily batch
   const dailyBatchQuestions = useMemo<McqItem[]>(() => {
     if (!state) return [];
     const batchIds = state.dailyBySubject[subjectMeta.slug]?.batchQuestionIds ?? [];
@@ -206,7 +222,6 @@ function SubjectPlayContent() {
   }
 
   const dailyEntry = state.dailyBySubject[subjectMeta.slug];
-  const isDailyFinished = Boolean(dailyEntry?.batchCompleted) && !isReplayMode;
   const currentQuestion = dailyBatchQuestions[currentIndex] ?? null;
   const todayKey = getTodayKey();
 
@@ -220,6 +235,7 @@ function SubjectPlayContent() {
 
   function handleRestartPractice() {
     setIsReplayMode(true);
+    setShowCompletionScreen(false);
     setCurrentIndex(0);
     setSelectedOption(null);
     setFeedbackBanner("");
@@ -231,7 +247,6 @@ function SubjectPlayContent() {
     setSelectedOption(optionIdx);
     const isCorrect = optionIdx === currentQuestion.correctIndex;
 
-    // In Replay Mode: allow answering again, but NEVER add or deduct coins
     if (isReplayMode) {
       setFeedbackBanner(
         isCorrect
@@ -366,8 +381,8 @@ function SubjectPlayContent() {
       setSelectedOption(null);
       setFeedbackBanner("");
     } else {
-      // Finished the 5th question in replay mode -> return to completion screen
       setIsReplayMode(false);
+      setShowCompletionScreen(true);
       setSelectedOption(null);
       setFeedbackBanner("");
     }
@@ -382,7 +397,6 @@ function SubjectPlayContent() {
       <TopHud state={state} />
 
       <main className="mx-auto max-w-4xl space-y-6 px-4 py-6">
-        {/* Top Subject Header */}
         <section className="box-3d-glass p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="space-y-1">
@@ -415,8 +429,7 @@ function SubjectPlayContent() {
           </div>
         </section>
 
-        {/* Daily 5-Question Completion Screen */}
-        {isDailyFinished ? (
+        {showCompletionScreen ? (
           <section className="box-3d-slab space-y-5 p-7 text-center">
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border-4 border-green-600 bg-green-100 text-green-700">
               <Trophy className="h-9 w-9" />
@@ -478,7 +491,6 @@ function SubjectPlayContent() {
               </span>
             </div>
 
-            {/* Passage Box with Chapter Number + Chapter Name at Top */}
             {currentQuestion.passage && (
               <div className="rounded-2xl border-2 border-orange-400 bg-orange-50 p-4 text-sm font-bold leading-relaxed text-slate-950">
                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2 border-b-2 border-orange-200 pb-2">

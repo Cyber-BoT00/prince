@@ -26,6 +26,7 @@ import {
   getTierCompletionPct,
   isTierUnlocked,
   loadPlayerState,
+  savePlayerState,
 } from "@/lib/gameRules";
 
 const HINDI_DAYS = [
@@ -77,8 +78,13 @@ export default function HomePage() {
 
         const synced = await loginPlayerAsync();
         if (active) {
-          setState(synced);
-          setActiveBroadcast(getActiveBroadcast(synced));
+          const merged: LocalPlayerState =
+            localFirst.totalCoins > synced.totalCoins
+              ? { ...synced, totalCoins: localFirst.totalCoins }
+              : synced;
+          setState(merged);
+          savePlayerState(merged);
+          setActiveBroadcast(getActiveBroadcast(merged));
         }
       }
 
@@ -225,7 +231,7 @@ export default function HomePage() {
             <GlbStage3D
               modelUrl="/models/bird-home.glb"
               className="h-56 w-56 sm:h-64 sm:w-64"
-              spinSpeed={0.75}
+              spinSpeed={0}
               bobAmplitude={0.14}
               scaleMultiplier={1.75}
               cameraDistance={3.2}

@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { TopHud, Coin3DIcon } from "@/components/TopHud";
 import { LoginGate } from "@/components/LoginGate";
+import { GlbStage3D } from "@/components/GlbStage3D";
 import { isPlayerLoggedIn, loginPlayerAsync, syncAccountProgress } from "@/lib/auth";
 import {
   ActivityHistoryEntry,
@@ -200,7 +201,14 @@ export default function RewardsPage() {
         const localFirst = loadPlayerState();
         setState(localFirst);
         const synced = await loginPlayerAsync();
-        if (active) setState(synced);
+        if (active) {
+          const merged: LocalPlayerState =
+            localFirst.totalCoins > synced.totalCoins
+              ? { ...synced, totalCoins: localFirst.totalCoins }
+              : synced;
+          setState(merged);
+          savePlayerState(merged);
+        }
       }
 
       if (active) setReady(true);
@@ -319,7 +327,7 @@ export default function RewardsPage() {
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-7">
         <section className="box-3d-glass p-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <div>
+            <div className="space-y-1">
               <span className="inline-flex items-center gap-1.5 rounded-xl border-2 border-orange-500 bg-orange-100 px-3 py-1 text-xs font-black text-orange-950">
                 <CalendarCheck className="h-4 w-4 text-orange-700" />
                 <span>
@@ -335,9 +343,19 @@ export default function RewardsPage() {
               </p>
             </div>
 
-            <div className="inline-flex items-center gap-2 rounded-full border-2 border-amber-500 bg-amber-100 px-4 py-2.5 text-base font-black text-amber-950">
-              <Coin3DIcon className="h-7 w-7" />
-              <span>{state.totalCoins} सिक्के</span>
+            <div className="flex items-center gap-4">
+              <GlbStage3D
+                modelUrl="/models/bird-reward.glb"
+                className="h-28 w-28 sm:h-32 sm:w-32"
+                spinSpeed={0}
+                bobAmplitude={0.14}
+                scaleMultiplier={1.75}
+                cameraDistance={3.2}
+              />
+              <div className="inline-flex items-center gap-2 rounded-full border-2 border-amber-500 bg-amber-100 px-4 py-2.5 text-base font-black text-amber-950">
+                <Coin3DIcon className="h-7 w-7" />
+                <span>{state.totalCoins} सिक्के</span>
+              </div>
             </div>
           </div>
 
@@ -349,7 +367,7 @@ export default function RewardsPage() {
           )}
         </section>
 
-        {/* 8 Card Mount Tiers: ₹9–70o up to ₹799–4700o */}
+        {/* 8 Card Mount Tiers: ₹9–70 to ₹799–4700 */}
         <section className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {REWARD_TIERS.map((tier) => {
             const hasEnough = state.totalCoins >= tier.coins;
