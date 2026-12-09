@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, Lock, RotateCcw } from "lucide-react";
+import { Check, Lock } from "lucide-react";
 import { TopHud } from "@/components/TopHud";
 import { LoginGate } from "@/components/LoginGate";
 import {
@@ -11,7 +11,6 @@ import {
 } from "@/lib/auth";
 import {
   LocalPlayerState,
-  getDefaultState,
   loadPlayerState,
   savePlayerState,
 } from "@/lib/gameRules";
@@ -70,16 +69,6 @@ export default function SettingsPage() {
     setState(updated);
     savePlayerState(updated);
     void syncAccountProgress(updated);
-  }
-
-  function resetAll() {
-    const fresh: LocalPlayerState = {
-      ...getDefaultState(),
-      studentName: FIXED_LOGIN_ID,
-    };
-    setState(fresh);
-    savePlayerState(fresh);
-    void syncAccountProgress(fresh);
   }
 
   return (
@@ -172,15 +161,6 @@ export default function SettingsPage() {
               className="btn-3d-glossy btn-3d-emerald px-4 py-2.5 text-sm font-black"
             >
               इनाम मंजूर करें
-            </button>
-
-            <button
-              type="button"
-              onClick={resetAll}
-              className="btn-3d-glossy btn-3d-rose inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-black"
-            >
-              <RotateCcw className="h-4 w-4" />
-              <span>डेटा रीसेट करें</span>
             </button>
 
             {savedNotice && (

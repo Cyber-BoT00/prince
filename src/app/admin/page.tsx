@@ -25,6 +25,7 @@ import {
   CodeVisibilityMode,
   LocalPlayerState,
   RedemptionItem,
+  getDefaultState,
   getTodayKey,
   getUpcomingSundayEndMs,
   loadPlayerState,
@@ -213,6 +214,32 @@ export default function AdminPanelPage() {
       dateKey: getTodayKey(),
     };
     return [entry, ...historyList];
+  }
+
+  function handleResetAllData() {
+    if (!state) return;
+    if (
+      typeof window !== "undefined" &&
+      !window.confirm(
+        "क्या आप वाकई पूरा यूज़र डेटा (सिक्के, प्रश्न प्रोग्रेस और रिडीम कार्ड) रीसेट करना चाहते हैं?"
+      )
+    ) {
+      return;
+    }
+
+    const fresh: LocalPlayerState = {
+      ...getDefaultState(state.studentName),
+      studentName: state.studentName,
+    };
+    const nextHist = appendHistory(
+      "एडमिन द्वारा पूरा यूज़र डेटा रीसेट किया गया",
+      -state.totalCoins
+    );
+    void persistAll(
+      fresh,
+      nextHist,
+      "पूरा यूज़र डेटा रीसेट कर दिया गया है और Supabase में सिंक हो गया।"
+    );
   }
 
   function handleCoinChange(mode: "add" | "deduct") {
@@ -415,19 +442,30 @@ export default function AdminPanelPage() {
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={async () => {
-              const synced = await loginPlayerAsync();
-              setState(synced);
-              savePlayerState(synced);
-              setStatusBanner("लेटेस्ट डेटा रीफ्रेश और सिंक हो गया।");
-            }}
-            className="btn-3d-glossy btn-3d-emerald inline-flex items-center gap-1.5 px-4 py-2.5 text-xs sm:text-sm"
-          >
-            <RefreshCw className="h-4 w-4" />
-            <span>डेटा रीफ्रेश करें</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={async () => {
+                const synced = await loginPlayerAsync();
+                setState(synced);
+                savePlayerState(synced);
+                setStatusBanner("लेटेस्ट डेटा रीफ्रेश और सिंक हो गया।");
+              }}
+              className="btn-3d-glossy btn-3d-emerald inline-flex items-center gap-1.5 px-4 py-2.5 text-xs sm:text-sm"
+            >
+              <RefreshCw className="h-4 w-4" />
+              <span>डेटा रीफ्रेश करें</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleResetAllData}
+              className="btn-3d-glossy btn-3d-rose inline-flex items-center gap-1.5 px-4 py-2.5 text-xs sm:text-sm"
+            >
+              <RotateCcw className="h-4 w-4" />
+              <span>डेटा रीसेट करें</span>
+            </button>
+          </div>
         </div>
 
         {statusBanner && (
