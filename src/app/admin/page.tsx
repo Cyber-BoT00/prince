@@ -17,7 +17,12 @@ import {
   ShieldCheck,
   Trash2,
 } from "lucide-react";
-import { TopHud } from "@/components/TopHud";
+import {
+  COINS_SYNCED_EVENT,
+  CoinsSyncedDetail,
+  TopHud,
+  markLocalCoinWrite,
+} from "@/components/TopHud";
 import { ADMIN_GATE_TOKEN_KEY, ADMIN_PWD_UNLOCKED_KEY } from "@/app/vikrant/page";
 import { loginPlayerAsync, syncAccountProgress } from "@/lib/auth";
 import {
@@ -86,12 +91,34 @@ export default function AdminPanelPage() {
       }
 
       const synced = await loginPlayerAsync();
-      if (active) setState(synced);
+      if (active) {
+        setState(synced);
+        savePlayerState(synced);
+      }
     }
     void loadAdmin();
     return () => {
       active = false;
     };
+  }, []);
+
+  // Keep ONLY coins synced every 5 seconds from Supabase
+  useEffect(() => {
+    const onCoinsSynced = (ev: Event) => {
+      const detail = (ev as CustomEvent<CoinsSyncedDetail>).detail;
+      if (!detail) return;
+      setState((prev) =>
+        prev
+          ? {
+              ...prev,
+              totalCoins: detail.totalCoins,
+              coinsEarnedToday: detail.coinsEarnedToday,
+            }
+          : prev
+      );
+    };
+    window.addEventListener(COINS_SYNCED_EVENT, onCoinsSynced);
+    return () => window.removeEventListener(COINS_SYNCED_EVENT, onCoinsSynced);
   }, []);
 
   if (hasGate === false) {
@@ -191,17 +218,21 @@ export default function AdminPanelPage() {
     nextHistory: AdminHistoryItem[],
     bannerText: string
   ) {
+    markLocalCoinWrite(5000);
     setState(nextState);
     savePlayerState(nextState);
     setHistoryList(nextHistory);
-    setStatusBanner(bannerText);
+    setStatusBanner(`${bannerText} (Supabase में सिंक हो रहा है...)`);
     if (typeof window !== "undefined") {
       window.localStorage.setItem(ADMIN_HISTORY_KEY, JSON.stringify(nextHistory));
     }
     try {
       await syncAccountProgress(nextState);
+      setStatusBanner(`${bannerText} (Supabase में सेव हो गया)`);
     } catch {
-      // Local state is already saved; Supabase sync will retry on next action
+      setStatusBanner(
+        `${bannerText} — लेकिन Supabase सिंक में त्रुटि आई (src/lib/auth.ts और RLS चेक करें)।`
+      );
     }
   }
 
@@ -235,11 +266,7 @@ export default function AdminPanelPage() {
       "एडमिन द्वारा पूरा यूज़र डेटा रीसेट किया गया",
       -state.totalCoins
     );
-    void persistAll(
-      fresh,
-      nextHist,
-      "पूरा यूज़र डेटा रीसेट कर दिया गया है और Supabase में सिंक हो गया।"
-    );
+    void persistAll(fresh, nextHist, "पूरा यूज़र डेटा रीसेट कर दिया गया है।");
   }
 
   function handleCoinChange(mode: "add" | "deduct") {
@@ -248,7 +275,16 @@ export default function AdminPanelPage() {
     const actualDelta =
       mode === "add" ? amt : -Math.min(state.totalCoins, amt);
     const nextCoins = Math.max(0, state.totalCoins + actualDelta);
-    const updated: LocalPlayerState = { ...state, totalCoins: nextCoins };
+    const nextTodayCoins =
+      mode === "deduct"
+        ? Math.max(0, state.coinsEarnedToday + actualDelta)
+        : state.coinsEarnedToday;
+
+    const updated: LocalPlayerState = {
+      ...state,
+      totalCoins: nextCoins,
+      coinsEarnedToday: nextTodayCoins,
+    };
     const nextHist = appendHistory(
       `${coinReason || "सिक्का अपडेट"} (${mode === "add" ? "+" : "-"}${amt})`,
       actualDelta

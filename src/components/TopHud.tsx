@@ -1,13 +1,30 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Flame, Gift, Home, Layers, LogOut, Settings } from "lucide-react";
-import { logoutPlayer } from "@/lib/auth";
-import { LocalPlayerState } from "@/lib/gameRules";
+import { isPlayerLoggedIn, loginPlayerAsync, logoutPlayer } from "@/lib/auth";
+import {
+  LocalPlayerState,
+  loadPlayerState,
+  savePlayerState,
+} from "@/lib/gameRules";
 import { GlbStage3D } from "@/components/GlbStage3D";
 import { CoinBurstOverlay } from "@/components/CoinBurstOverlay";
+
+export const COINS_SYNCED_EVENT = "class6-quest:coins-synced";
+
+export interface CoinsSyncedDetail {
+  totalCoins: number;
+  coinsEarnedToday: number;
+}
+
+let pauseCloudCoinPollUntil = 0;
+
+export function markLocalCoinWrite(holdMs = 4500) {
+  pauseCloudCoinPollUntil = Date.now() + holdMs;
+}
 
 interface TopHudProps {
   state: LocalPlayerState;
@@ -44,6 +61,75 @@ export function Coin3DIcon({ className = "h-6 w-6" }: { className?: string }) {
 
 export function TopHud({ state }: TopHudProps) {
   const pathname = usePathname();
+  const [liveCoins, setLiveCoins] = useState<number>(state.totalCoins);
+  const [liveTodayCoins, setLiveTodayCoins] = useState<number>(
+    state.coinsEarnedToday
+  );
+
+  // Keep HUD in sync with immediate local state changes
+  useEffect(() => {
+    setLiveCoins(state.totalCoins);
+    setLiveTodayCoins(state.coinsEarnedToday);
+  }, [state.totalCoins, state.coinsEarnedToday]);
+
+  // Refresh ONLY coins from Supabase every 5 seconds across all devices
+  useEffect(() => {
+    let active = true;
+    let inFlight = false;
+
+    async function refreshCoinsFromCloud() {
+      if (!active || inFlight) return;
+      if (typeof window === "undefined" || !isPlayerLoggedIn()) return;
+      if (Date.now() < pauseCloudCoinPollUntil) return;
+
+      inFlight = true;
+      try {
+        const cloudState = await loginPlayerAsync();
+        if (!active || Date.now() < pauseCloudCoinPollUntil) return;
+
+        const nextTotal = Math.max(0, Number(cloudState.totalCoins) || 0);
+        const nextToday = Math.max(0, Number(cloudState.coinsEarnedToday) || 0);
+
+        const currentLocal = loadPlayerState();
+        if (
+          currentLocal.totalCoins !== nextTotal ||
+          currentLocal.coinsEarnedToday !== nextToday
+        ) {
+          const patched: LocalPlayerState = {
+            ...currentLocal,
+            totalCoins: nextTotal,
+            coinsEarnedToday: nextToday,
+          };
+          savePlayerState(patched);
+        }
+
+        setLiveCoins(nextTotal);
+        setLiveTodayCoins(nextToday);
+
+        window.dispatchEvent(
+          new CustomEvent<CoinsSyncedDetail>(COINS_SYNCED_EVENT, {
+            detail: {
+              totalCoins: nextTotal,
+              coinsEarnedToday: nextToday,
+            },
+          })
+        );
+      } catch {
+        // Ignore transient network errors and retry on next 5s tick
+      } finally {
+        inFlight = false;
+      }
+    }
+
+    const timer = window.setInterval(() => {
+      void refreshCoinsFromCloud();
+    }, 5000);
+
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, []);
 
   const navItems = [
     { href: "/", label: "होम", icon: Home },
@@ -100,13 +186,13 @@ export function TopHud({ state }: TopHudProps) {
               className="inline-flex items-center gap-1.5 rounded-full border-2 border-yellow-400 bg-yellow-100 px-3 py-1 text-xs font-black text-amber-950"
             >
               <Coin3DIcon className="h-6 w-6" />
-              <span>{state.totalCoins}</span>
+              <span>{liveCoins}</span>
             </div>
 
             <div className="hidden sm:inline-flex items-center gap-1 rounded-full border-2 border-orange-300 bg-orange-100 px-3 py-1 text-xs font-black text-orange-950">
               <Flame className="h-3.5 w-3.5 text-orange-600" />
               <span>
-                {state.coinsEarnedToday}/{state.dailyCoinCap}
+                {liveTodayCoins}/{state.dailyCoinCap}
               </span>
             </div>
 
